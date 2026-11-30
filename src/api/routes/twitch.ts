@@ -16,6 +16,7 @@ twitch.get("/live", async (c) => {
   // Use a named cache so the call stays within the standard CacheStorage API
   // (typed) while still being shared across isolates at the edge.
   const cache = await caches.open("twitch-live");
+
   // The cache key must be a Request; normalize to a GET on the canonical URL
   // so query/fragment variations do not fragment the cache.
   const cacheKey = new Request(new URL(c.req.url).toString(), { method: "GET" });

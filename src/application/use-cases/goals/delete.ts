@@ -1,6 +1,5 @@
 import type { GoalRepository } from "@/domain/interfaces/goal.repository";
 import type { DonationRepository } from "@/domain/interfaces/donation.repository";
-import type { Donation } from "@/domain/entities/donation";
 
 export type DeleteGoalResult = "deleted" | "not-found" | "has-donations";
 

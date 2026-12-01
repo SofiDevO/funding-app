@@ -5,7 +5,7 @@ import type { AppEnv } from "@/types/env";
 import { D1GoalRepository } from "@/infrastructure/database/goal.repository";
 import { GetGoals } from "@/application/use-cases/goals/get";
 import { GetGoalById } from "@/application/use-cases/goals/get-by-id";
-import { BadRequestError, ConflictError, NotFoundError } from "../errors/http-error";
+import { ConflictError, NotFoundError } from "../errors/http-error";
 
 import { parseBody, parseParam } from "../middleware/validate";
 import { goalSchema, goalUpdateSchema } from "../schemas/goal-schema";
@@ -33,7 +33,7 @@ goals.post("/", async (c) => {
 // PUT
 
 goals.put("/:id", requireAdmin, async (c) => {
-  const id = await parseParam(c, "id", z.uuid());
+  const id =  parseParam(c, "id", z.uuid());
   const body = await parseBody(c, goalUpdateSchema);
 
   const goal = await new updateGoal(new D1GoalRepository(c.get("db"))).execute(
@@ -48,19 +48,19 @@ goals.put("/:id", requireAdmin, async (c) => {
 
 // DELETE
 
-goals.delete('/:id',requireAdmin, async (c)=>{
-  const id  = parseParam(c, "id", z.uuid());
+goals.delete("/:id", requireAdmin, async (c) => {
+  const id = parseParam(c, "id", z.uuid());
 
   const result = await new DeleteGoal(
     new D1GoalRepository(c.get("db")),
-    new D1DonationRepository(c.get("db"))
+    new D1DonationRepository(c.get("db")),
   ).execute(id);
 
-  if(result === "not-found") throw new NotFoundError("Goal not fund");
-  if(result === "has-donations") throw new ConflictError("Cant delete onation that has donations");
-  return  c.body(null, 204);
+  if (result === "not-found") throw new NotFoundError("Goal not fund");
+  if (result === "has-donations")
+    throw new ConflictError("Cant delete onation that has donations");
+  return c.body(null, 204);
 });
-
 
 // GET /api/goals
 

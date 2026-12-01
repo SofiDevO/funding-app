@@ -1,6 +1,6 @@
 import {defineMiddleware} from 'astro/middleware';
 
-export const onRequest = defineMiddleware(async (c, next)=>{
+export const onRequest = defineMiddleware(async (_, next)=>{
 
     await next();
-})
+});

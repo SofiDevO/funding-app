@@ -8,7 +8,7 @@ import { Pbkdf2PasswordHasher } from "@/infrastructure/auth/pbkdf2-password-hash
 import { AUTH_COOKIE, requireAuth } from "../middleware/auth";
 import { parseBody } from "../middleware/validate";
 import { loginSchema, registerSchema } from "../schemas/auth-schema";
-import { ConflictError, UnauthorizedError } from "../errors/http-error";
+import {  UnauthorizedError } from "../errors/http-error";
 import {
   AUTH_TOKEN_TTL_SECONDS,
   signAuthToken,

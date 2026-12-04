@@ -1,37 +1,54 @@
 ---
-interface Props {
-  name: string;
-  type: "text" | "email" | "password";
-  label?: string;
-}
+import type { HTMLAttributes } from "astro/types";
+import { twMerge } from "tailwind-merge";
+type InputType = "text" | "email" | "password";
 
-const { name, type, label } = Astro.props;
+type Props = HTMLAttributes<"input"> & {
+  name: string;
+  label?: string;
+  type: InputType;
+};
+
+const {
+  name,
+  label,
+  type = "text",
+  id = name,
+  required = true,
+  pattern,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const finalPattern = pattern ?? (type === "password" ? undefined : "\\S+.*");
 ---
 
-<div
-  class="flex flex-col w-full items-start justify-center bg-amethyst-50 rounded-sm h-13 py-3 px-2 relative gap-2 "
->
-  <label for={name} class="label text-slate-600">
-    {label || name}
+<div class="flex flex-col w-full items-start justify-center bg-amethyst-50 rounded-sm h-13 py-3 px-2 relative gap-2">
+  <label for={id} class="label text-slate-600">
+    {label}
   </label>
   <input
-    pattern="\S+.*"
-    required
-    id={name}
+    id={id}
     type={type}
     name={name}
-    class="input outline-0 border-0 ring-0 text-base w-full"
+    required={required}
+    pattern={finalPattern}
+    class={twMerge(
+      "input outline-0 border-0 ring-0 text-base w-full",
+      className,
+    )}
+    {...rest}
   />
 </div>
 
 <style is:inline>
-  .label{
+  .label {
     pointer-events: none;
     margin-bottom: 0.5rem;
     position: absolute;
     font-weight: 500;
     transform: translateY(3px);
-    font-size: .9rem;
+    font-size: 0.9rem;
     transition:
       translate 0.3s ease-in-out,
       font-size 0.3s ease-in-out,
@@ -41,7 +58,6 @@ const { name, type, label } = Astro.props;
       font-size: 0.8rem;
       color: var(--color-amethyst-600);
     }
-
   }
   .input {
     &:focus {

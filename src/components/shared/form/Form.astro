@@ -1,15 +1,14 @@
 ---
-interface Props {
-  action?: string;
-  novalidate?: boolean;
-  class?: string;
-}
-const { action, class: className, ...rest } = Astro.props;
 import { twMerge } from "tailwind-merge";
+import type { HTMLAttributes } from "astro/types";
+type Props = HTMLAttributes<"form"> & {
+  submitLabel?: string;
+};
+
+const { submitLabel = "Enviar", class: className, ...rest } = Astro.props;
 ---
 
 <form
-  action={action}
   class={twMerge(
     "flex flex-col items-start gap-4 bg-amethyst-300/40 py-5 px-4 rounded-2xl shadow-md w-full ",
     className,
@@ -17,9 +16,10 @@ import { twMerge } from "tailwind-merge";
   {...rest}
 >
   <slot />
-  <input
+  <button
     type="submit"
-    value="Enviar"
     class="bg-amethyst-600 text-white text-sm px-4 py-2 rounded cursor-pointer hover:bg-amethyst-800 transition-colors duration-300"
-  />
+  >
+    {submitLabel}
+  </button>
 </form>

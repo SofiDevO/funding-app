@@ -35,9 +35,13 @@ function getTierColors(quantity: number): string {
 ---
 
 <Layout title="Top Donantes">
-  <main class="h-full w-full flex justify-center gap-4 min-h-screen px-3 py-2 pt-20">
-
-      <TopDonorTable  {donors} {getTierColors}/>
+  <main class="h-full w-full flex justify-center gap-4 min-h-screen px-3 pt-18">
+    <TopDonorTable {donors} {getTierColors} />
+    <section
+      class="comment-strip flex flex-col p-2 gap-4 h-full max-h-137 overflow-auto scrollbar-none"
+      transition:name="donor-card"
+    >
       <CommentCard comments={comments} {getTierColors} />
+    </section>
   </main>
 </Layout>

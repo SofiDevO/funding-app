@@ -71,7 +71,7 @@ const suggestedAmounts = SUGGESTED_AMOUNTS;
         </div>
         {
           goal.gallery && goal.gallery.length > 0 && (
-            <SwiperCarousel client:visible gallery={goal.gallery} />
+            <SwiperCarousel client:idle gallery={goal.gallery} />
           )
         }
       </main>

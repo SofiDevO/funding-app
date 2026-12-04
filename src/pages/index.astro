@@ -1,11 +1,15 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import GoalsCard from "@/components/goals/GoalsCard.astro";
-import goals from "@/data/goals.json";
 import Title from "@/components/shared/Title.astro";
 import TipsCarousel from "@/components/tips/TipsCarousel.astro";
 import Hero from "@/components/hero-section/Hero.astro";
-export const prerender = true;
+
+import { GetGoals } from "@/application/use-cases/goals/get";
+import {D1GoalRepository} from "@/infrastructure/database/goal.repository";
+
+const goals = await new GetGoals(new D1GoalRepository(Astro.locals.db)).execute();
+
 ---
 
 <Layout>
@@ -25,9 +29,9 @@ export const prerender = true;
             id={goal.id}
             title={goal.title}
             excerpt={goal.excerpt}
-            targetAmount={goal.target_amount}
-            currentAmount={goal.current_amount ?? 0}
-            image={goal.image_url ?? "/image/goal.png"}
+            targetAmount={goal.targetAmount}
+            currentAmount={goal.currentAmount ?? 0}
+            image={goal.imageUrl ?? "/image/goal.png"}
           />
         ))}
       </div>

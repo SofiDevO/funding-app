@@ -7,7 +7,6 @@ const LS_FEE_RATE = 0.05;
 
   function initAmountForms() {
     document.querySelectorAll("[data-donation-form]").forEach((form) => {
-      // Evitar que se inicialice más de una vez en la misma página
       if (form.dataset.amountInit) return;
       form.dataset.amountInit = "true";
 

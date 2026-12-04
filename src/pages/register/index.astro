@@ -7,28 +7,47 @@ import Title from "@/components/shared/Title.astro";
 ---
 
 <Layout title="Registrate">
-  <main
-    class="flex flex-col items-center justify-center w-full h-full min-h-screen px-8"
-  >
-    <section
-      class="flex flex-col w-full h-ful gap-4 items-center justify-center"
-    >
-      <Title transition:name="register-btn" as="h2" title="Crear una cuenta" isGradient={true} />
-      <Form transition:animate={"slide"}transition:name="form-register" novalidate class="max-w-100">
-        <FormInput name="username" type="text" label="Username" />
-        <FormInput name="email" type="email" label="Email" />
-        <FormInput name="password" type="password" label="Password" />
+  <main class="flex flex-col items-center justify-center w-full h-full min-h-screen px-8">
+    <section class="flex flex-col w-full h-ful gap-4 items-center justify-center">
+      <Title
+        transition:name="register-btn"
+        as="h2"
+        title="Crear una cuenta"
+        isGradient={true}
+      />
+      <Form
+        submitLabel="Registrarse"
+        transition:animate={"slide"}
+        transition:name="form-register"
+        class="max-w-100"
+      >
+        <FormInput
+          name="username"
+          type="text"
+          label="Username"
+          autocomplete="username"
+        />
+        <FormInput
+          name="email"
+          type="email"
+          label="Email"
+          autocomplete="email"
+          />
+
+        <FormInput name="password" type="password" label="Password" autocomplete="new-password" min-length="8"/>
         <FormInput
           name="confirm_password"
           type="password"
           label="Confirm Password"
+          autocomplete="new-password"
+          min-length="8"
         />
       </Form>
-      <p class="text-amethyst-300 flex items-center gap-2 text-md  md:text-sm mt-4">
+      <p class="text-amethyst-300 flex items-center gap-2 text-md md:text-sm mt-4">
         ¿Ya tienes cuenta?
         <a
-        transition:name="login-btn"
-        transition:persist
+          transition:name="login-btn"
+          transition:persist
           href="/login"
           class="text-amethyst-500 hover:text-amethyst-400 hover:underline hover:underline-offset-2 transition-colors duration-300"
         >

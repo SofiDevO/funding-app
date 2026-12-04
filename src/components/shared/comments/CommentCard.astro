@@ -22,10 +22,7 @@ const currency = new Intl.NumberFormat("es-ES", {
 const { comments, getTierColors } = Astro.props;
 ---
 
-<section
-  class="comment-strip flex flex-col p-2 gap-4 h-full max-h-145 overflow-auto scrollbar-none"
-  transition:name="donor-card"
->
+
   {comments.map((comment) => {
     const color = getTierColors(comment.amount);
     return (
@@ -67,4 +64,3 @@ const { comments, getTierColors } = Astro.props;
       </article>
     );
   })}
-</section>

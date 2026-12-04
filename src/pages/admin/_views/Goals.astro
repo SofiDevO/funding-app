@@ -1,5 +1,11 @@
 ---
-import GoalData from "@/data/goals.json";
+// import GoalData from "@/data/goals.json";
+
+import { D1GoalRepository } from "@/infrastructure/database/goal.repository";
+import { GetGoals } from "@/application/use-cases/goals/get";
+
+const goals = await new GetGoals(new D1GoalRepository(Astro.locals.db)).execute();
+
 
 const statuses: Record<string, { label: string; className: string }> = {
   active: { label: "Activa", className: "status-active" },
@@ -45,17 +51,17 @@ const currency = new Intl.NumberFormat("es-ES", {
         </thead>
         <tbody>
           {
-            GoalData.map((goal) => {
+            goals.map((goal) => {
               const status = statuses[goal.status] ?? {
                 label: goal.status,
                 className: "status-unknown",
               };
-              const raised = goal.current_amount ?? 0;
+              const raised = goal.currentAmount ?? 0;
               return (
                 <tr>
                   <td>
                     <div class="goal-cell">
-                      <img src={goal.image_url} alt="" class="goal-image" />
+                      <img src={goal.imageUrl} alt="" class="goal-image" />
                       <div class="goal-copy">
                         <strong>{goal.title}</strong>
                         <span>{goal.excerpt}</span>
@@ -65,7 +71,7 @@ const currency = new Intl.NumberFormat("es-ES", {
                   <td>
                     <div class="funding-cell">
                       <strong>{currency.format(raised)}</strong>
-                      <span>de {currency.format(goal.target_amount)}</span>
+                      <span>de {currency.format(goal.targetAmount)}</span>
                     </div>
                   </td>
                   <td>

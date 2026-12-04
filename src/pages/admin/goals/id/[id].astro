@@ -1,12 +1,17 @@
 ---
+// import GoalData from "@/data/goals.json";
 import type { Goal } from "@/domain/entities/goal";
 
-import GoalData from "@/data/goals.json";
 import DashboardLayout from "../../_components/DahboardLayout.astro";
 import GoalForm from "../../_components/GoalForm.astro";
 import Layout from "@/layouts/Layout.astro";
 
-const goal = GoalData.find((item) => item.id === Astro.params.id);
+import { GetGoalById } from "@/application/use-cases/goals/get-by-id";
+import { D1GoalRepository } from "@/infrastructure/database/goal.repository";
+
+const goalId = Astro.params.id;
+
+const goal = goalId ? await new GetGoalById(new D1GoalRepository(Astro.locals.db)).execute(goalId) : null;
 
 if (!goal) {
   Astro.response.status = 404;
@@ -32,9 +37,9 @@ const initialGoal = goal
       title: goal.title,
       excerpt: goal.excerpt,
       description: goal.description,
-      imageUrl: goal.image_url,
-      productUrl: goal.product_url,
-      targetAmount: goal.target_amount,
+      imageUrl: goal.imageUrl,
+      productUrl: goal.productUrl,
+      targetAmount: goal.targetAmount,
       rewards: goal.rewards,
       gallery: goal.gallery,
       status: goal.status as Goal["status"],

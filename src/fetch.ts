@@ -17,6 +17,7 @@ import goalsRoutes from "@/api/routes/goals";
 import authRoutes from './api/routes/auth';
 import twitchRoutes from "@/api/routes/twitch";
 import statsRoutes from "@/api/routes/stats";
+import donationsRoutes from "@/api/routes/donations";
 
 const app = new Hono<AppEnv>();
 const workerEnv = env as Cloudflare.Env;
@@ -48,6 +49,7 @@ app.route("/api/goals", goalsRoutes);
 app.route("/api/auth", authRoutes);
 app.route("/api/twitch", twitchRoutes);
 app.route("/api/stats", statsRoutes);
+app.route("/api/donations", donationsRoutes);
 
 app.use(sessions());
 app.use(actions());

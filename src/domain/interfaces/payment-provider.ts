@@ -3,6 +3,8 @@ export interface PaymentProvider{
     createCheckout(params:{
         goalId:string,
         amount:number,
+        intendedAmount:number,
+        coverFees:boolean,
         userName:string,
         userEmail:string,
         origin:string
@@ -15,6 +17,7 @@ export interface PaymentProvider{
         userName:string,
         userEmail:string,
         amount:number,
+        intendedAmount:number | null,
         paymentId:string,
     }| null >
 };

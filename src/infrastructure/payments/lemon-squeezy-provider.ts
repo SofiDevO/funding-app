@@ -12,6 +12,7 @@ export interface VerifiedOrder {
   userName: string;
   userEmail: string;
   amount: number;
+  intendedAmount: number | null;
   paymentId: string;
 }
 
@@ -23,10 +24,13 @@ export class LemonSqueezyProvider implements PaymentProvider {
   async createCheckout(params: {
     goalId: string;
     amount: number;
+    intendedAmount: number;
+    coverFees: boolean;
     userName: string;
     userEmail: string;
     origin: string;
   }): Promise<{ sessionId: string; url: string }> {
+
     const res = await fetch(`${LEMON_SQUEEZY_API}/checkouts`, {
       method: "POST",
       headers: {
@@ -42,7 +46,11 @@ export class LemonSqueezyProvider implements PaymentProvider {
             checkout_data: {
               name: params.userName,
               email: params.userEmail,
-              custom: { goalId: params.goalId },
+              custom: {
+                goalId: params.goalId,
+                intendedAmount: params.intendedAmount,
+                coverFees: params.coverFees,
+              },
             },
             product_options: {
               redirect_url: `${params.origin}/thank-you?order_id=[order_id]&email=[email]`,
@@ -87,7 +95,9 @@ export class LemonSqueezyProvider implements PaymentProvider {
     if (!valid) return null;
 
     let payload: {
-      meta?: { custom_data?: { goalId?: string } };
+      meta?: {
+        custom_data?: { goalId?: string; intendedAmount?: number };
+      };
       data?: {
         id?: string;
         attributes?: {
@@ -107,6 +117,7 @@ export class LemonSqueezyProvider implements PaymentProvider {
 
     const order = payload.data?.attributes;
     const goalId = payload.meta?.custom_data?.goalId;
+    const intendedAmount = payload.meta?.custom_data?.intendedAmount;
     const paymentId = payload.data?.id;
 
     // Solo ordenes pagadas: LS reenvia eventos (created, refunded...).
@@ -118,6 +129,8 @@ export class LemonSqueezyProvider implements PaymentProvider {
       userName: String(order.user_name ?? ""),
       userEmail: String(order.user_email ?? ""),
       amount: order.total, // unidades de moneda ($25.00), NO centavos
+      intendedAmount:
+        typeof intendedAmount === "number" ? intendedAmount : null,
       paymentId,
     };
   }

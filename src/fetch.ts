@@ -17,7 +17,7 @@ import goalsRoutes from "@/api/routes/goals";
 import authRoutes from './api/routes/auth';
 import twitchRoutes from "@/api/routes/twitch";
 import statsRoutes from "@/api/routes/stats";
-import donationsRoutes from "@/api/routes/donations";
+import donationsRoutes from "@/api/routes/donation";
 
 const app = new Hono<AppEnv>();
 const workerEnv = env as Cloudflare.Env;

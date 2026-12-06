@@ -1,0 +1,189 @@
+---
+import { GetThankYou } from "@/application/use-cases/donations/get-thank-you";
+import { GetGoalById } from "@/application/use-cases/goals/get-by-id";
+import { D1DonationRepository } from "@/infrastructure/database/donation.repository";
+import { D1GoalRepository } from "@/infrastructure/database/goal.repository";
+import Layout from "@/layouts/Layout.astro";
+import Title from "@/components/shared/Title.astro";
+import { formatCurrency } from "@/lib/format";
+
+const orderId = Astro.url.searchParams.get("order_id") ?? "";
+const email = Astro.url.searchParams.get("email") ?? "";
+
+const result =
+  orderId && email
+    ? await new GetThankYou(
+        new D1DonationRepository(Astro.locals.db),
+        new D1GoalRepository(Astro.locals.db),
+      ).execute({ orderId, email })
+    : null;
+
+const donation = result?.donation ?? null;
+const goal = donation
+  ? await new GetGoalById(new D1GoalRepository(Astro.locals.db)).execute(
+      donation.goalId,
+    )
+  : null;
+export const prerender = false;
+---
+
+<Layout showHeader={false}>
+  <main data-order-id={orderId} data-email={email} data-type="donation">
+    {donation && goal ? (
+      <section class="w-full max-w-300 flex flex-col mx-auto justify-center items-center">
+        <Title as="h1" title="Gracias por tu donacion" isGradient />
+        <p>
+          Has donado {formatCurrency(donation.amount)} a "{goal.title}"
+        </p>
+        <div class="flex flex-col items-start gap-1 justify-start w-100">
+          <label
+            class="font-bold text-amethyst-800 text-lg"
+            for={`amount-${goal.id}`}
+          >
+            {goal.currentAmount.toFixed()}%
+          </label>
+          <progress
+            class="w-full"
+            id={`amount-${goal.id}`}
+            max="100"
+            value={goal.currentAmount}
+          >
+            {goal.currentAmount}%
+          </progress>
+        </div>
+
+        <ul>
+          {goal.rewards.map((reward) => (
+            <li>{reward}</li>
+          ))}
+        </ul>
+
+        <form data-thank-you-form>
+          <textarea
+            class="w-full p-2 border-none rounded bg-amethyst-200"
+            name="message"
+            data-thank-you-message
+            maxlength="500"
+            required
+          ></textarea>
+          <p data-thank-you-error hidden></p>
+          <p data-thank-you-status hidden></p>
+          <button
+            class="bg-amethyst-500 text-white py-2 px-4 rounded hover:bg-amethyst-600"
+            type="submit"
+          >
+            Enviar mensaje
+          </button>
+        </form>
+      </section>
+    ) : (
+      <section
+        data-thank-you-pending
+        class="flex flex-col gap-4 items-center justify-center h-full min-h-screen"
+      >
+        <Title as="h1" title="Gracias por tu donacion" isGradient />
+
+        <div class="flex items-center gap-2 justify-center text-teal-500">
+          <p>Estamos confirmando tu donacion...</p>
+          <img
+            src="/image/resources/loadcat.gif"
+            alt=""
+            class="object-contain w-15 h-15"
+          />
+        </div>
+      </section>
+    )}
+  </main>
+</Layout>
+<script is:inline>
+  // src/pages/thank-you.astro — script del cliente
+  // ============================================
+  // Init: retry del GET /api/thank-you (race condition con el webhook)
+  // ============================================
+
+  const RETRY_ATTEMPTS = 3;
+  const RETRY_DELAY_MS = 2000;
+
+  function startRetry() {
+    const main = document.querySelector("main[data-order-id]");
+    const pending = document.querySelector("[data-thank-you-pending]");
+    if (!pending) return;
+
+    const orderId = main?.dataset.orderId ?? "";
+    const email = main?.dataset.email ?? "";
+    const type = main?.dataset.type ?? "donation";
+
+    let attempts = 0;
+
+    async function attempt() {
+      const res = await fetch(
+        `/api/thank-you?order_id=${orderId}&email=${email}&type=${type}`,
+        { cache: "no-store" },
+      );
+
+      // Webhook acredito la donacion: recargamos y el SSR vuelve a buscar.
+      if (res.ok) {
+        window.location.reload();
+        return;
+      }
+
+      attempts += 1;
+      if (attempts < RETRY_ATTEMPTS) {
+        setTimeout(attempt, RETRY_DELAY_MS);
+      }
+    }
+
+    attempt();
+  }
+
+  // ============================================
+  // Submit: POST /api/thank-you/message
+  // ============================================
+
+  const form = document.querySelector("[data-thank-you-form]");
+  const errorEl = document.querySelector("[data-thank-you-error]");
+  const statusEl = document.querySelector("[data-thank-you-status]");
+
+  function getParams() {
+    const main = document.querySelector("main[data-order-id]");
+    return {
+      orderId: main?.dataset.orderId ?? "",
+      email: main?.dataset.email ?? "",
+      type: main?.dataset.type ?? "donation",
+    };
+  }
+
+  form?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const textarea = document.querySelector("[data-thank-you-message]");
+    const message = (textarea?.value ?? "").trim();
+
+    if (!message) {
+      if (errorEl) errorEl.hidden = false;
+      return;
+    }
+
+    const { orderId, email } = getParams();
+
+    const res = await fetch("/api/thank-you/message", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order_id: orderId, email, message }),
+    });
+
+    if (res.ok) {
+      if (statusEl) statusEl.hidden = false;
+      if (textarea) textarea.value = "";
+    } else {
+      if (errorEl) errorEl.hidden = false;
+    }
+  });
+
+  // Registro con astro:page-load (patron de delegacion de amount.js).
+  function initThankYou() {
+    startRetry();
+  }
+
+  document.addEventListener("astro:page-load", initThankYou);
+</script>

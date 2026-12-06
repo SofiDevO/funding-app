@@ -42,13 +42,22 @@ export class D1DonationRepository implements DonationRepository {
   }
 
   async findByGoalId(goalId: string): Promise<Donation[]> {
-    const rows = await executeQuery<DonationRow>(
+    const row = await executeQuery<DonationRow>(
       this.db,
       "SELECT * FROM donations WHERE goal_id = ? ORDER BY created_at DESC",
       [goalId],
     );
-    return rows.map((row) => this.mapRow(row));
+    return row.map((row) => this.mapRow(row));
   }
+
+  async findByPaymentID(paymentId: string): Promise<Donation | null> {
+    const row = await executeSingle<DonationRow>(
+      this.db,
+      "SELECT *  FROM donations WHERE payment_id = ?",
+      [paymentId]
+    );
+    return row ? this.mapRow(row) : null;
+  };
 
   async create(data: DonationCreate & { paymentId: string }): Promise<string> {
     const id = crypto.randomUUID();

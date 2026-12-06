@@ -67,6 +67,9 @@ export interface DonationRepository {
      */
     findByGoalId(goalId: string): Promise<Donation[]>;
 
+
+    findByPaymentID(paymentId:string): Promise<Donation | null>
+
     /**
      * Inserts a new donation row and returns its generated UUID.
      *

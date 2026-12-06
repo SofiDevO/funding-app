@@ -18,6 +18,7 @@ import authRoutes from './api/routes/auth';
 import twitchRoutes from "@/api/routes/twitch";
 import statsRoutes from "@/api/routes/stats";
 import donationsRoutes from "@/api/routes/donation";
+import messagesRoutes from "@/api/routes/messages";
 
 const app = new Hono<AppEnv>();
 const workerEnv = env as Cloudflare.Env;
@@ -50,7 +51,8 @@ app.route("/api/auth", authRoutes);
 app.route("/api/twitch", twitchRoutes);
 app.route("/api/stats", statsRoutes);
 app.route("/api/donations", donationsRoutes);
-
+// Thank-you message endpoint
+app.route("/api", messagesRoutes);
 app.use(sessions());
 app.use(actions());
 app.use(middleware());

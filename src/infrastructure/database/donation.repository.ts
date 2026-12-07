@@ -60,11 +60,12 @@ export class D1DonationRepository implements DonationRepository {
   };
 
   /**
-   * Fulfills a paid checkout exactly once. The three statements run in one D1
+   * Fulfills a paid checkout exactly once. The four statements run in one D1
    * batch (transaction): insert the donation as `pending`, credit the goal
-   * only while that row is still pending, and mark it `completed`. A retry of
-   * the same `payment_id` finds a completed row, so the goal is not credited
-   * again; a crash inside the batch rolls the whole thing back.
+   * only while that row is still pending, complete the goal when it reached its
+   * target, and mark the donation `completed`. A retry of the same `payment_id`
+   * finds a completed row, so the goal is not credited again; a crash inside
+   * the batch rolls the whole thing back.
    */
   async settle(
     data: DonationCreate & { paymentId: string; credited: number },
@@ -98,6 +99,15 @@ export class D1DonationRepository implements DonationRepository {
           `,
         )
         .bind(data.credited, data.goalId, data.paymentId),
+      this.db
+        .prepare(
+          `
+            UPDATE goals
+            SET status = 'completed', updated_at = datetime('now')
+            WHERE id = ? AND status = 'active' AND current_amount >= target_amount
+          `,
+        )
+        .bind(data.goalId),
       this.db
         .prepare(
           `

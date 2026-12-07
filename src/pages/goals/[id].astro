@@ -20,9 +20,6 @@ if(!goal || goal.status === "draft"){
 
 export const prerender = false;
 
-const progress = goal
-  ? ((goal.currentAmount ?? 0) / goal.targetAmount) * 100
-  : 0;
 const suggestedAmounts = SUGGESTED_AMOUNTS;
 ---
 
@@ -65,7 +62,8 @@ const suggestedAmounts = SUGGESTED_AMOUNTS;
 
         <DonationCard
           id={goal.id}
-          progress={progress}
+          currentAmount={goal.currentAmount ?? 0}
+          targetAmount={goal.targetAmount}
           suggestedAmounts={suggestedAmounts}
         />
       </div>
@@ -86,26 +84,6 @@ const suggestedAmounts = SUGGESTED_AMOUNTS;
     </main>
   )}
 </Layout>
-
-<style is:inline>
-  progress::-webkit-progress-bar {
-    border-radius: 5px;
-    height: 8px;
-    filter: drop-shadow(1px 1px 2px rgba(0, 0, 0, 0.9));
-  }
-
-  progress::-webkit-progress-value {
-    border-radius: 5px;
-    background-color: var(--color-amethyst-500);
-  }
-  progress::-webkit-progress-bar {
-    background-color: rgb(35, 5, 77);
-  }
-
-  /* ::-webkit-inner-spin-button, ::-webkit-outer-spin-button{
-    display: none;
-  } */
-</style>
 
 <script>
   import "@/components/goals/utils/amount";

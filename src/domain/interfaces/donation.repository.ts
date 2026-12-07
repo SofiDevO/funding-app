@@ -76,7 +76,7 @@ export interface DonationRepository {
      * Called from the Stripe webhook handler (`POST /api/webhooks/stripe`)
      * after verifying the signature and confirming `payment_status: 'paid'`.
      *
-     * The three statements run inside one transaction:
+     * The four statements run inside one transaction:
      * ```sql
      * -- 1. Insert the donation as 'pending'; a duplicate delivery is a no-op.
      * INSERT INTO donations (..., payment_id, status)
@@ -89,7 +89,12 @@ export interface DonationRepository {
      *   AND EXISTS (SELECT 1 FROM donations
      *               WHERE payment_id = :paymentId AND status = 'pending');
      *
-     * -- 3. Mark it as completed (also closes a row left pending by a crash).
+     * -- 3. Complete the goal once it reached its target.
+     * UPDATE goals SET status = 'completed', ...
+     * WHERE id = :goalId AND status = 'active'
+     *   AND current_amount >= target_amount;
+     *
+     * -- 4. Mark it as completed (also closes a row left pending by a crash).
      * UPDATE donations SET status = 'completed'
      * WHERE payment_id = :paymentId AND status = 'pending';
      * ```
@@ -99,7 +104,7 @@ export interface DonationRepository {
      * and the goal update must not leave the donation credited but stuck in
      * `'pending'` (or vice versa). D1 executes a batch atomically.
      *
-     * `amount` stores the **gross** charged (`session.amount_total`, in USD
+     * `amount` stores the **gross** charged (`session.amount_total`, in MXN
      * units). `credited` is the **net** the donor intended
      * (`metadata.intendedAmount`), or the gross when the donor did not cover
      * fees — the goal bar never includes the fee.
@@ -116,8 +121,8 @@ export interface DonationRepository {
      *   goalId:      "550e8400-e29b-41d4-a716-446655440000",
      *   userName:    "sofidev",
      *   userEmail:   "sofi@example.com",
-     *   amount:      32.48,   // gross charged (USD)
-     *   credited:    30,      // net intended (USD)
+     *   amount:      32.48,   // gross charged (MXN)
+     *   credited:    30,      // net intended (MXN)
      *   paymentId:   "cs_test_a1b2c3...", // Checkout Session id
      * });
      * ```

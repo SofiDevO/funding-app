@@ -18,9 +18,9 @@ const FALLBACK_VALUE = "—";
 const SQLITE_DATETIME_PATTERN =
   /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/;
 
-const CURRENCY_FORMATTER = new Intl.NumberFormat("en-US", {
+const CURRENCY_FORMATTER = new Intl.NumberFormat("es-MX", {
   style: "currency",
-  currency: "USD",
+  currency: "MXN",
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
@@ -95,9 +95,9 @@ export function toIsoDateTime(value: DateInput): string | null {
 }
 
 /**
- * Formats a USD amount for display.
+ * Formats an MXN amount for display.
  *
- * @param amount - Amount in USD units.
+ * @param amount - Amount in MXN units.
  * @returns A currency string such as `"$145.50"`, or an em dash when the
  *          amount is not a finite number.
  *

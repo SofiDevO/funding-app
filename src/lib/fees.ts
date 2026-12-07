@@ -1,22 +1,23 @@
 // ============================================
-// Stripe fees (Mexico account charging in USD)
+// Stripe fees (Mexico account charging in MXN)
 // ============================================
 // Stripe Mexico charges, per successful card payment:
 //   3.6%  base (domestic cards)
 // + 0.5%  international cards
-// + 2%    mandatory currency conversion (USD charge -> MXN settlement)
 // + 16%   IVA on the Stripe fee
 //
-// The worst case (international card) is ~7.08% + MXN 3.00. We gross up with
+// Charging in MXN (same currency as the account's settlement) avoids the 2%
+// mandatory currency-conversion fee that applied when the charge was in USD.
+// The worst case (international card) is ~4.76% + MXN 3.00. We gross up with
 // that worst case so the creator always receives the intended net; a domestic
 // card simply yields a few extra cents instead of a shortfall.
 //
-// `STRIPE_FEE_FIXED` is MXN 3.00 + IVA converted to USD at ~17-20 MXN/USD,
-// rounded up. Update both constants (and the mirror in
+// `STRIPE_FEE_FIXED` is MXN 3.00 + IVA (3.00 * 1.16 = 3.48).
+// Update both constants (and the mirror in
 // `src/components/goals/utils/amount.js`) if the account country, settlement
 // currency or Stripe pricing changes.
-export const STRIPE_FEE_RATE = 0.0708; // 7.08% (3.6 + 0.5 + 2, plus IVA)
-export const STRIPE_FEE_FIXED = 0.2; // MXN 3.00 + IVA, rounded up in USD
+export const STRIPE_FEE_RATE = 0.0476; // 4.76% (3.6 + 0.5, plus IVA)
+export const STRIPE_FEE_FIXED = 3.48; // MXN 3.00 + IVA
 
 /**
  * Calculates the gross amount the donor must pay so the creator receives

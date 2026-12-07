@@ -1,13 +1,16 @@
 ---
 import Title  from "@/components/shared/Title.astro";
+import ProgressBar from "@/components/goals/ProgressBar.astro";
 
 interface Props {
   id: string;
-  progress: number;
+  currentAmount: number;
+  targetAmount: number;
   suggestedAmounts: number[];
 }
 
-const { id, progress, suggestedAmounts } = Astro.props as Props;
+const { id, currentAmount, targetAmount, suggestedAmounts } =
+  Astro.props as Props;
 ---
 
 <div
@@ -20,16 +23,17 @@ const { id, progress, suggestedAmounts } = Astro.props as Props;
     class="text-left font-black text-4xl text-amethyst-900"
   />
   <div class="flex flex-col gap-2 py-10 w-full">
-    <label class="font-bold text-amethyst-800 text-lg" for={`amount-${id}`}
-      >{progress.toFixed()}%</label
-    >
-    <progress class="w-full" id={`amount-${id}`} max="100" value={progress}>
-      {progress}%
-    </progress>
+    <ProgressBar
+      goalId={id}
+      currentAmount={currentAmount}
+      targetAmount={targetAmount}
+      size="md"
+    />
   </div>
 
   <form
     data-donation-form
+    novalidate
     data-goal-id={id}
     action="/api/donations/checkout"
     method="post"
@@ -53,10 +57,10 @@ const { id, progress, suggestedAmounts } = Astro.props as Props;
         type="number"
         id={`amount-input-${id}`}
         name="amount"
-        min="1"
+        min="10"
         step="1"
         placeholder="Otra cantidad"
-        aria-label="Monto libre en dólares"
+        aria-label="Monto libre en pesos mexicanos"
         class="text-xl border text-gray-900 bg-amethyst-200 border-gray-300 rounded-md px-2 py-1 w-100 focus:outline-none shadow-amethyst-500 shadow-sm focus:ring-2 focus:ring-amethyst-500 focus:border-transparent"
       />
     </div>
@@ -70,7 +74,7 @@ const { id, progress, suggestedAmounts } = Astro.props as Props;
         data-cover-fees
         class="accent-amethyst-500 cursor-pointer"
       />
-      Cubrir comisión de Stripe
+      Cubrir comisión de Stripe (mxn)
       <span data-fee class="font-bold text-amethyst-950"></span>
     </label>
 

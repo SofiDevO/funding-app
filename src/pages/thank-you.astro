@@ -6,6 +6,7 @@ import { D1DonationRepository } from "@/infrastructure/database/donation.reposit
 import { D1GoalRepository } from "@/infrastructure/database/goal.repository";
 import Layout from "@/layouts/Layout.astro";
 import Title from "@/components/shared/Title.astro";
+import ProgressBar from "@/components/goals/ProgressBar.astro";
 import { formatCurrency } from "@/lib/format";
 
 const sessionId = Astro.url.searchParams.get("session_id") ?? "";
@@ -40,20 +41,12 @@ export const prerender = false;
           Has donado {formatCurrency(donation.amount)} a "{goal.title}"
         </p>
         <div class="flex flex-col items-start gap-1 justify-start w-full mb-3 px-2">
-          <label
-            class="font-bold text-amethyst-800 text-lg"
-            for={`amount-${goal.id}`}
-          >
-            {goal.currentAmount.toFixed()}%
-          </label>
-          <progress
-            class="w-full w3-round"
-            id={`amount-${goal.id}`}
-            max="100"
-            value={goal.currentAmount}
-          >
-            {goal.currentAmount}%
-          </progress>
+          <ProgressBar
+            goalId={goal.id}
+            currentAmount={goal.currentAmount ?? 0}
+            targetAmount={goal.targetAmount}
+            size="md"
+          />
         </div>
         {goal.rewards !== undefined && goal.rewards.length > 0 && (
           <>
@@ -240,32 +233,3 @@ export const prerender = false;
 
   document.addEventListener("astro:page-load", initThankYou);
 </script>
-
-<style>
-  progress::-webkit-progress-bar {
-    border-radius: 9px;
-    overflow: hidden;
-  }
-  progress[value]::-webkit-progress-value {
-    background-image:
-      -webkit-linear-gradient(
-        -45deg,
-        transparent 33%,
-        rgba(0, 0, 0, 0.1) 33%,
-        rgba(0, 0, 0, 0.1) 66%,
-        transparent 66%
-      ),
-      -webkit-linear-gradient(
-          top,
-          rgba(255, 255, 255, 0.25),
-          rgba(0, 0, 0, 0.25)
-        ),
-      -webkit-linear-gradient(left, #09c, #f44);
-
-    border-radius: 2px;
-    background-size:
-      35px 20px,
-      100% 100%,
-      100% 100%;
-  }
-</style>

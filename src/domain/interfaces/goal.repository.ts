@@ -72,6 +72,25 @@ export interface GoalRepository {
     findAll(): Promise<Goal[]>;
 
     /**
+     * Returns all goals with `status = 'completed'` from the D1 `goals` table.
+     *
+     * Used by the home page to render the community achievements section.
+     * Active, draft, and paused goals are excluded by the implementation
+     * (`WHERE status = 'completed'`).
+     *
+     * @returns A promise that resolves to an array of {@link Goal} entities.
+     *          Returns `[]` when no completed goals exist — never `null`.
+     *
+     * @example
+     * ```ts
+     * // D1 query executed by D1GoalRepository
+     * // SELECT * FROM goals WHERE status = 'completed'
+     * const completed = await repo.findCompleted();
+     * ```
+     */
+    findCompleted(): Promise<Goal[]>;
+
+    /**
      * Finds a single goal by its UUID v4 identifier regardless of its `status`.
      *
      * Used by the checkout flow to validate `status = 'active'` before
@@ -126,7 +145,7 @@ export interface GoalRepository {
      *   excerpt: "Help me get a better microphone for streams.",
      *   description: "Full description shown on the goal detail page.",
      *   imageUrl: "https://funding-app-bucket.sofidev.top/images/mic.webp",
-     *   targetAmount: 150,      // USD units, REAL in D1
+     *   targetAmount: 150,      // MXN units, REAL in D1
      *   rewards: ["Mention on stream", "Sticker pack"],
      *   // status omitted → repository defaults to "draft"
      * });
@@ -151,7 +170,7 @@ export interface GoalRepository {
      * ```
      * credited = metadata.intendedAmount ?? session.amount_total
      * ```
-     * Both values are in **USD units** (e.g. `10` = $10.00), matching the `REAL`
+     * Both values are in **MXN units** (e.g. `10` = $10.00), matching the `REAL`
      * type of `goals.current_amount` and `goals.target_amount` in D1.
      *
      * The D1 implementation executes an atomic `UPDATE`:
@@ -161,7 +180,7 @@ export interface GoalRepository {
      * ```
      *
      * @param id - UUID v4 string identifying the target goal row in D1.
-     * @param amount - Positive USD amount to add to `current_amount`.
+     * @param amount - Positive MXN amount to add to `current_amount`.
      *                 Comes from `credited` in the webhook handler.
      * @returns A promise that resolves to `void` on success. To read the
      *          updated value, call {@link findById} after this resolves.

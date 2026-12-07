@@ -88,6 +88,15 @@ export class D1GoalRepository implements GoalRepository {
     return rows.map((row) => this.mapRow(row));
   }
 
+  async findCompleted(): Promise<Goal[]> {
+    const rows = await executeQuery<GoalRow>(
+      this.db,
+      "SELECT * FROM goals WHERE status = ? ORDER BY updated_at DESC",
+      ["completed"],
+    );
+    return rows.map((row) => this.mapRow(row));
+  }
+
   async findById(id: string): Promise<Goal | null> {
     const row = await executeSingle<GoalRow>(
       this.db,

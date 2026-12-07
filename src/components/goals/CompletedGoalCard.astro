@@ -1,0 +1,78 @@
+---
+import Title from "@/components/shared/Title.astro";
+import ProgressBar from "@/components/goals/ProgressBar.astro";
+import { formatCurrency } from "@/lib/format";
+
+interface Props {
+  id: string;
+  title: string;
+  excerpt: string;
+  targetAmount: number;
+  currentAmount: number;
+  image?: string;
+}
+
+const { id, title, excerpt, targetAmount, currentAmount, image } =
+  Astro.props as Props;
+
+const imageUrl = image || "/image/goal.png";
+---
+
+<article
+  class="group relative flex h-full w-full flex-col gap-5 overflow-hidden rounded-2xl border border-teal-400/25 bg-amethyst-950/55 p-4 shadow-lg shadow-teal-500/5 backdrop-blur-sm transition-colors hover:border-teal-400/50 md:flex-row"
+  aria-labelledby={`completed-goal-${id}`}
+>
+  <div class="relative h-44 w-full shrink-0 overflow-hidden rounded-xl md:h-auto md:w-48">
+    <img
+      src={imageUrl}
+      alt={title}
+      loading="lazy"
+      class="h-full w-full object-cover opacity-80 saturate-75 transition duration-500 group-hover:scale-105 group-hover:opacity-100 group-hover:saturate-100"
+    />
+    <span
+      class="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-teal-400 px-2.5 py-1 text-xs font-black text-amethyst-950 shadow-md"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 20 20"
+        fill="currentColor"
+        class="h-3.5 w-3.5"
+      >
+        <path
+          fill-rule="evenodd"
+          d="M16.704 5.293a1 1 0 0 1 .003 1.414l-7.5 7.52a1 1 0 0 1-1.417 0l-3.5-3.5a1 1 0 1 1 1.414-1.414l2.793 2.793 6.793-6.81a1 1 0 0 1 1.414-.003Z"
+          clip-rule="evenodd"
+        />
+      </svg>
+      Completada
+    </span>
+  </div>
+
+  <div class="flex min-w-0 flex-1 flex-col justify-between gap-4">
+    <div class="flex flex-col gap-1.5">
+      <Title
+        as="h3"
+        title={title}
+        id={`completed-goal-${id}`}
+        class="text-left text-xl text-white"
+      />
+      <p class="line-clamp-2 text-sm text-amethyst-100/70">{excerpt}</p>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <ProgressBar
+        goalId={id}
+        currentAmount={currentAmount}
+        targetAmount={targetAmount}
+      />
+      <div class="flex flex-wrap items-baseline justify-between gap-1 text-sm">
+        <span class="font-bold text-teal-300">
+          {formatCurrency(currentAmount)} recaudados
+        </span>
+        <span class="text-amethyst-100/50">
+          Meta: {formatCurrency(targetAmount)}
+        </span>
+      </div>
+    </div>
+  </div>
+</article>

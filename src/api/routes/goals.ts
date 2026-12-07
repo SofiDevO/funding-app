@@ -3,17 +3,18 @@ import { z } from "zod";
 
 import type { AppEnv } from "@/types/env";
 import { D1GoalRepository } from "@/infrastructure/database/goal.repository";
+import { D1DonationRepository } from "@/infrastructure/database/donation.repository";
+import { ConflictError, NotFoundError } from "../errors/http-error";
+import { parseBody, parseParam } from "../middleware/validate";
+import { requireAdmin } from "../middleware/auth";
+
 import { GetGoals } from "@/application/use-cases/goals/get";
 import { GetGoalById } from "@/application/use-cases/goals/get-by-id";
-import { ConflictError, NotFoundError } from "../errors/http-error";
-
-import { parseBody, parseParam } from "../middleware/validate";
 import { goalSchema, goalUpdateSchema } from "../schemas/goal-schema";
 import { CreateGoal } from "@/application/use-cases/goals/create";
-import { requireAdmin } from "../middleware/auth";
 import { updateGoal } from "@/application/use-cases/goals/update";
 import { DeleteGoal } from "@/application/use-cases/goals/delete";
-import { D1DonationRepository } from "@/infrastructure/database/donation.repository";
+import { GetGoalProgress } from "@/application/use-cases/goals/get-progress";
 
 const goals = new Hono<AppEnv>();
 
@@ -33,7 +34,7 @@ goals.post("/", async (c) => {
 // PUT
 
 goals.put("/:id", requireAdmin, async (c) => {
-  const id =  parseParam(c, "id", z.uuid());
+  const id = parseParam(c, "id", z.uuid());
   const body = await parseBody(c, goalUpdateSchema);
 
   const goal = await new updateGoal(new D1GoalRepository(c.get("db"))).execute(
@@ -69,6 +70,18 @@ goals.get("/", async (c) => {
   const list = await useCase.execute();
   c.header("Cache-Control", "public, max-age=30");
   return c.json({ goals: list });
+});
+
+// GET GOALS Progress
+goals.get("/:id/progress", async (c) => {
+  const id = parseParam(c, "id", z.uuid());
+  const progress = await new GetGoalProgress(
+    new D1GoalRepository(c.get("db")),
+  ).execute(id);
+
+  if (!progress) throw new NotFoundError("Goal not found");
+  c.header("Cache-Control", "no-store");
+  return c.json({ progress });
 });
 
 // GET /api/goals/:id

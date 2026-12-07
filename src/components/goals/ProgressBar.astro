@@ -1,0 +1,128 @@
+---
+import { calculatePercentage } from "@/lib/progress";
+
+interface Props {
+  goalId: string;
+  currentAmount: number;
+  targetAmount: number;
+  size?: "sm" | "md";
+  class?: string;
+}
+
+const {
+  goalId,
+  currentAmount,
+  targetAmount,
+  size = "sm",
+  class: className,
+} = Astro.props;
+
+const percentage = calculatePercentage(currentAmount, targetAmount);
+const label = `${Math.round(percentage)}%`;
+const progressId = `goal-progress-${goalId}`;
+---
+
+<div
+  class:list={["goal-progress", className]}
+  data-goal-progress
+  data-goal-id={goalId}
+  data-progress-size={size}
+>
+  <label class="goal-progress__label" for={progressId} data-progress-label>
+    {label}
+  </label>
+  <progress
+    id={progressId}
+    class="goal-progress__bar"
+    max="100"
+    value={percentage}
+    data-progress-value
+  >
+    {label}
+  </progress>
+</div>
+
+<style>
+  .goal-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .goal-progress__label {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 700;
+    color: var(--color-amethyst-500);
+  }
+
+  .goal-progress__bar {
+    width: 100%;
+    height: 4.5px;
+    appearance: none;
+    border: 0;
+    border-radius: 5px;
+    overflow: hidden;
+    background-color: rgb(229 231 235);
+  }
+
+  .goal-progress__bar::-webkit-progress-bar {
+    height: 4.5px;
+    border-radius: 5px;
+    background-color: transparent;
+  }
+
+  .goal-progress__bar::-webkit-progress-value {
+    border-radius: 5px;
+    background-color: var(--color-amethyst-700);
+    transition: width 600ms ease;
+  }
+
+  .goal-progress__bar::-moz-progress-bar {
+    border-radius: 5px;
+    background-color: var(--color-amethyst-700);
+    transition: width 600ms ease;
+  }
+
+  .goal-progress[data-progress-size="md"] .goal-progress__label {
+    font-size: 1.125rem;
+    line-height: 1.75rem;
+    color: var(--color-amethyst-800);
+  }
+
+  .goal-progress[data-progress-size="md"] .goal-progress__bar,
+  .goal-progress[data-progress-size="md"] .goal-progress__bar::-webkit-progress-bar {
+    height: 8px;
+  }
+
+  .goal-progress[data-progress-size="md"] .goal-progress__bar {
+    background-color: rgb(35 5 77);
+    filter: drop-shadow(1px 1px 2px rgb(0 0 0 / 0.9));
+  }
+
+  .goal-progress[data-progress-size="md"] .goal-progress__bar::-webkit-progress-value {
+    background-color: var(--color-amethyst-500);
+  }
+
+  .goal-progress[data-progress-size="md"] .goal-progress__bar::-moz-progress-bar {
+    background-color: var(--color-amethyst-500);
+  }
+
+  .goal-progress[data-progress-stale="true"] {
+    opacity: 0.6;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .goal-progress__bar::-webkit-progress-value,
+    .goal-progress__bar::-moz-progress-bar {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  // Astro deduplica este script: aunque la pagina renderice N barras, el
+  // modulo de polling se incluye una sola vez.
+  import "./utils/progress";
+</script>

@@ -1,23 +1,25 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import GoalsCard from "@/components/goals/GoalsCard.astro";
+import CompletedGoalCard from "@/components/goals/CompletedGoalCard.astro";
 import Title from "@/components/shared/Title.astro";
 import TipsCarousel from "@/components/tips/TipsCarousel.astro";
 import Hero from "@/components/hero-section/Hero.astro";
 
 import { GetGoals } from "@/application/use-cases/goals/get";
-import {D1GoalRepository} from "@/infrastructure/database/goal.repository";
+import { GetCompletedGoals } from "@/application/use-cases/goals/get-completed";
+import { D1GoalRepository } from "@/infrastructure/database/goal.repository";
 
-const goals = await new GetGoals(new D1GoalRepository(Astro.locals.db)).execute();
-
+const goalsRepository = new D1GoalRepository(Astro.locals.db);
+const [goals, completedGoals] = await Promise.all([
+  new GetGoals(goalsRepository).execute(),
+  new GetCompletedGoals(goalsRepository).execute(),
+]);
 ---
 
 <Layout>
   <main class="flex flex-col items-center justify-center h-full min-h-screen w-full max-w-300 mx-auto px-8 pb-12 pt-14">
     <Hero />
-    <section class="flex flex-col items-center justify-center w-full h-full">
-      <TipsCarousel server:defer />
-    </section>
     <section
       id="metas"
       class="flex flex-col w-full h-ful gap-4 items-center justify-center"
@@ -36,6 +38,35 @@ const goals = await new GetGoals(new D1GoalRepository(Astro.locals.db)).execute(
         ))}
       </div>
     </section>
+    <section class="flex flex-col items-center justify-center w-full h-full">
+      <TipsCarousel server:defer />
+    </section>
+
+    {
+      completedGoals.length > 0 && (
+        <section
+          id="logros"
+          class="mt-16 flex w-full flex-col items-center justify-center gap-4"
+        >
+          <Title as="h2" title="Metas completadas" isGradient={true} />
+          <p class="max-w-2xl text-center text-amethyst-100/60">
+            Logros que la comunidad ya hizo posibles.
+          </p>
+          <div class="completed-grid">
+            {completedGoals.map((goal) => (
+              <CompletedGoalCard
+                id={goal.id}
+                title={goal.title}
+                excerpt={goal.excerpt}
+                targetAmount={goal.targetAmount}
+                currentAmount={goal.currentAmount ?? 0}
+                image={goal.imageUrl}
+              />
+            ))}
+          </div>
+        </section>
+      )
+    }
   </main>
 </Layout>
 
@@ -43,7 +74,14 @@ const goals = await new GetGoals(new D1GoalRepository(Astro.locals.db)).execute(
   .grid-container {
     margin-top: 2rem;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(550px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(550px, 1fr));
+    gap: 1rem;
+    width: 100%;
+  }
+  .completed-grid {
+    margin-top: 2rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
     gap: 1rem;
     width: 100%;
   }
@@ -51,6 +89,9 @@ const goals = await new GetGoals(new D1GoalRepository(Astro.locals.db)).execute(
     .grid-container {
       gap: 2rem;
       grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    }
+    .completed-grid {
+      grid-template-columns: 1fr;
     }
   }
 </style>

@@ -51,7 +51,7 @@ export interface VerifiedOrder {
   userName: string;
   /** Email entered by the donor in Checkout (may be empty). */
   userEmail: string;
-  /** Gross amount charged, in USD units (not cents). */
+  /** Gross amount charged, in MXN units (not cents). */
   amount: number;
   /** Net amount the donor intended to donate, or `null` for legacy sessions. */
   intendedAmount: number | null;

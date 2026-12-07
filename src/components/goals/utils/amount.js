@@ -1,8 +1,8 @@
-// Mirror of src/lib/fees.ts (Stripe Mexico, USD charge, worst case:
-// international card + currency conversion + IVA). Keep both in sync; the
-// backend recalculates before creating the Checkout Session.
-const STRIPE_FEE_RATE = 0.0708;
-const STRIPE_FEE_FIXED = 0.2;
+// Mirror of src/lib/fees.ts (Stripe Mexico, MXN charge, worst case:
+// international card + IVA). Keep both in sync; the backend recalculates
+// before creating the Checkout Session.
+const STRIPE_FEE_RATE = 0.0476;
+const STRIPE_FEE_FIXED = 3.48;
 
 function grossUpFees(net) {
   return Math.ceil(((net + STRIPE_FEE_FIXED) / (1 - STRIPE_FEE_RATE)) * 100) / 100;
@@ -27,7 +27,7 @@ function initAmountForms() {
       }
 
       const net = parseFloat(amountInput?.value ?? "0");
-      if (!net || net < 1) {
+      if (!net || net < 10) {
         if (feeSpan) feeSpan.textContent = "";
         if (totalP) { totalP.textContent = ""; totalP.hidden = true; }
         return;
@@ -67,8 +67,8 @@ function initAmountForms() {
 
       const net = parseFloat(amountInput?.value ?? "0");
 
-      if (!net || net < 1) {
-        if (errorP) { errorP.textContent = "Ingresa un monto de al menos $1."; errorP.hidden = false; }
+      if (!net || net < 10) {
+        if (errorP) { errorP.textContent = "Ingresa un monto de al menos $10 MXN."; errorP.hidden = false; }
         amountInput?.focus();
         return;
       }

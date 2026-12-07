@@ -24,7 +24,10 @@
 
 set -euo pipefail
 
-API_KEY=$(grep '^STRIPE_SECRET_KEY=' .dev.vars | cut -d= -f2-)
+# .dev.vars may store the value quoted (`STRIPE_SECRET_KEY="sk_test_..."`).
+# Strip quotes and whitespace: the Stripe CLI rejects a key with literal quotes
+# ("the CLI only supports using a secret or restricted key").
+API_KEY=$(grep -m1 '^STRIPE_SECRET_KEY=' .dev.vars | cut -d= -f2- | tr -d "\"'[:space:]")
 
 stripe listen \
   --api-key "$API_KEY" \

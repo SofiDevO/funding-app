@@ -52,7 +52,7 @@ export class StripeProvider implements PaymentProvider {
 
     body.set("mode", "payment");
     body.set("submit_type", "donate");
-    body.set("line_items[0][price_data][currency]", "usd");
+    body.set("line_items[0][price_data][currency]", "mxn");
     body.set("line_items[0][price_data][product]", this.config.productId);
     body.set(
       "line_items[0][price_data][unit_amount]",
@@ -173,7 +173,7 @@ export class StripeProvider implements PaymentProvider {
       !goalId ||
       !paymentId ||
       typeof amountTotal !== "number" ||
-      session.currency !== "usd"
+      session.currency !== "mxn"
     ) {
       return { valid: true, order: null };
     }

@@ -1,0 +1,129 @@
+<div class="confetti-field" aria-hidden="true">
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+  <div class="confetti-piece"></div>
+</div>
+
+<style>
+  .confetti-field {
+    inset: 0;
+    overflow: clip;
+    pointer-events: none;
+    position: absolute;
+    z-index: 0;
+  }
+
+  .confetti-piece {
+    /* 조각마다 다른 값. 모든 호출에 키를 지정해 같은 속성을 여러 곳에서 읽어도 값이 유지되게 한다 */
+    --piece-alpha: random(--piece-alpha element-scoped, 0.48, 0.92, 0.04);
+    --piece-delay: random(--piece-delay element-scoped, -9s, 0s, 0.25s);
+    --piece-drift: random(--piece-drift element-scoped, -18rem, 18rem, 0.5rem);
+    --piece-duration: random(--piece-duration element-scoped, 4s, 10s, 0.25s);
+    --piece-hue: random(--piece-hue element-scoped, 0deg, 360deg);
+    --piece-radius: random(
+      --piece-radius element-scoped,
+      0.04rem,
+      0.32rem,
+      0.02rem
+    );
+    --piece-ratio: random(--piece-ratio element-scoped, 0.45, 1.65, 0.05);
+    --piece-rotation: random(--piece-rotation element-scoped, -1turn, 1turn);
+    --piece-size: random(--piece-size element-scoped, 0.35rem, 1rem, 0.05rem);
+    --piece-spin: random(--piece-spin element-scoped, -1turn, 1turn);
+    --piece-static-y: random(--piece-static-y element-scoped, 4%, 92%, 1%);
+    --piece-x: random(--piece-x element-scoped, 0%, 100%, 1%);
+    --piece-y: random(--piece-y element-scoped, -18svh, 16svh, 1svh);
+
+    /* 끝 각도는 시작 각도에 회전량을 더한 값 */
+    --piece-end-spin: calc(var(--piece-rotation) + var(--piece-spin));
+    --piece-end-y: calc(130svh + var(--piece-y));
+
+    animation-delay: var(--piece-delay);
+    animation-duration: var(--piece-duration);
+    animation-iteration-count: infinite;
+    animation-name: confetti-fall;
+    animation-timing-function: linear;
+    background: oklch(72% 0.2 var(--piece-hue) / var(--piece-alpha));
+    block-size: var(--piece-size);
+    border-radius: var(--piece-radius);
+    inline-size: calc(var(--piece-size) * var(--piece-ratio));
+    inset-block-start: -20svh;
+    inset-inline-start: var(--piece-x);
+    position: absolute;
+    transform-origin: center;
+  }
+
+  @keyframes confetti-fall {
+    0% {
+      opacity: 0;
+      transform: translate3d(0, var(--piece-y), 0) rotate(var(--piece-rotation));
+    }
+
+    12%,
+    84% {
+      opacity: var(--piece-alpha);
+    }
+
+    100% {
+      opacity: 0;
+      transform: translate3d(var(--piece-drift), var(--piece-end-y), 0)
+        rotate(var(--piece-end-spin));
+    }
+  }
+
+  /* 움직임 줄이기: 애니메이션을 끄고 미리 뽑아 둔 --piece-static-y 위치에 정지 배치 */
+  @media (prefers-reduced-motion: reduce) {
+    .confetti-piece {
+      animation: none;
+      inset-block-start: var(--piece-static-y);
+      transform: rotate(var(--piece-rotation));
+    }
+  }
+</style>

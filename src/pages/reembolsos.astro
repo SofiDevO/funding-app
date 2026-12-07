@@ -1,0 +1,84 @@
+---
+import LegalLayout from "@/layouts/LegalLayout.astro";
+import {
+  LEGAL_CONTACT_EMAIL,
+  LEGAL_ENTITY,
+  LEGAL_LAST_UPDATED,
+  LEGAL_LOCATION,
+} from "@/consts";
+---
+
+<LegalLayout title="Política de Reembolsos" updated={LEGAL_LAST_UPDATED}>
+  <p>
+    Esta política aplica a las donaciones realizadas en <strong>SofiFunding</strong>,
+    operado por <strong>{LEGAL_ENTITY}</strong>, procesadas mediante Stripe.
+    Forma parte de los <a href="/terminos">Términos del Servicio</a>.
+  </p>
+
+  <h2>1. Regla general</h2>
+  <p>
+    Las donaciones son <strong>voluntarias</strong> y, por su naturaleza, se
+    consideran definitivas una vez confirmadas por la pasarela de pago. Salvo
+    los casos descritos abajo o cuando la ley disponga lo contrario,
+    <strong>no son reembolsables</strong>.
+  </p>
+
+  <h2>2. Casos en los que sí aplica un reembolso</h2>
+  <ul>
+    <li>Cargo duplicado por un error técnico.</li>
+    <li>Cargo no autorizado por el titular de la tarjeta.</li>
+    <li>Error evidente en el monto cobrado respecto del monto mostrado antes de pagar.</li>
+    <li>Falla de la pasarela que cobró sin acreditar la donación a la meta.</li>
+    <li>Cualquier supuesto que la ley aplicable obligue a reembolsar.</li>
+  </ul>
+
+  <h2>3. Cómo solicitar un reembolso</h2>
+  <p>
+    Escribe a <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>
+    con:
+  </p>
+  <ul>
+    <li>Asunto: "Solicitud de reembolso".</li>
+    <li>Monto y fecha aproximada de la donación.</li>
+    <li>La URL de la página de agradecimiento, si la conservas (contiene el identificador de la sesión de pago).</li>
+    <li>El motivo de la solicitud.</li>
+  </ul>
+  <p>
+    Nunca compartas el número completo de tu tarjeta, tu CVC ni tu contraseña.
+  </p>
+
+  <h2>4. Plazos</h2>
+  <ul>
+    <li>Responderemos la solicitud en un plazo de 5 a 10 días hábiles.</li>
+    <li>
+      Si se aprueba, el reembolso se procesa por el mismo medio de pago a través
+      de Stripe. El banco emisor puede tardar de 5 a 10 días hábiles en reflejarlo
+      en tu estado de cuenta (a veces más, según el país).
+    </li>
+    <li>
+      Las comisiones de procesamiento pueden no ser reembolsables cuando la
+      pasarela no las devuelva.
+    </li>
+  </ul>
+
+  <h2>5. Contracargos</h2>
+  <p>
+    Si realizas un contracargo (disputa) ante tu banco, atenderemos el proceso a
+    través de Stripe. Te pedimos contactarnos primero para resolver el problema
+    directamente y evitar el proceso de disputa.
+  </p>
+
+  <h2>6. Donaciones ya acreditadas</h2>
+  <p>
+    Una vez que la donación se acredita a una meta y se muestra en el muro de
+    reconocimiento, el reembolso solo procede en los casos de la sección 2. Si
+    se aprueba, la acreditación correspondiente puede revertirse.
+  </p>
+
+  <h2>7. Contacto</h2>
+  <p>
+    Dudas sobre esta política:
+    <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>.
+    {LEGAL_ENTITY}, {LEGAL_LOCATION}.
+  </p>
+</LegalLayout>

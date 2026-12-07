@@ -1,0 +1,61 @@
+---
+import LegalLayout from "@/layouts/LegalLayout.astro";
+import {
+  LEGAL_CONTACT_EMAIL,
+  LEGAL_ENTITY,
+  LEGAL_LAST_UPDATED,
+  LEGAL_LOCATION,
+  LEGAL_SITE_URL,
+} from "@/consts";
+---
+
+<LegalLayout title="Contacto y Soporte" updated={LEGAL_LAST_UPDATED}>
+  <p>
+    ¿Tienes una duda, un problema con una donación o una solicitud sobre tus
+    datos? Escríbenos y te responderemos lo antes posible.
+  </p>
+
+  <h2>Correo de contacto</h2>
+  <p>
+    <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>
+  </p>
+  <p>
+    Tiempo de respuesta habitual: de 2 a 5 días hábiles.
+  </p>
+
+  <h2>Sitio y responsable</h2>
+  <ul>
+    <li>Sitio: <a href={LEGAL_SITE_URL}>{LEGAL_SITE_URL}</a></li>
+    <li>Responsable: {LEGAL_ENTITY}</li>
+    <li>Ubicación: {LEGAL_LOCATION}</li>
+  </ul>
+
+  <h2>Para agilizar tu solicitud</h2>
+  <ul>
+    <li>
+      <strong>Problema con un pago o donación:</strong> incluye el monto, la
+      fecha aproximada y, si la tienes, la URL de la página de agradecimiento
+      (contiene el identificador de la sesión de pago).
+    </li>
+    <li>
+      <strong>Derechos ARCO</strong> (acceso, rectificación, cancelación u
+      oposición): indica tu nombre, el derecho que ejerces y los datos
+      involucrados. Ver el <a href="/privacidad">Aviso de Privacidad</a>.
+    </li>
+    <li>
+      <strong>Reembolsos:</strong> revisa la
+      <a href="/reembolsos">Política de Reembolsos</a> antes de escribir.
+    </li>
+    <li>
+      <strong>Cuenta:</strong> nunca nos envíes tu contraseña ni datos completos
+      de tarjeta.
+    </li>
+  </ul>
+
+  <h2>Documentos legales</h2>
+  <ul>
+    <li><a href="/privacidad">Aviso de Privacidad</a></li>
+    <li><a href="/terminos">Términos del Servicio</a></li>
+    <li><a href="/reembolsos">Política de Reembolsos</a></li>
+  </ul>
+</LegalLayout>

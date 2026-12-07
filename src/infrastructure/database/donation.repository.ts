@@ -59,26 +59,58 @@ export class D1DonationRepository implements DonationRepository {
     return row ? this.mapRow(row) : null;
   };
 
-  async create(data: DonationCreate & { paymentId: string }): Promise<string> {
-    const id = crypto.randomUUID();
-    await this.db
-      .prepare(
-        `
-            INSERT INTO  donations(id, goal_id, user_name, user_email, amount, payment_id, status)
-            VALUES(?, ?, ?, ?, ?, ?, 'completed')
+  /**
+   * Fulfills a paid checkout exactly once. The three statements run in one D1
+   * batch (transaction): insert the donation as `pending`, credit the goal
+   * only while that row is still pending, and mark it `completed`. A retry of
+   * the same `payment_id` finds a completed row, so the goal is not credited
+   * again; a crash inside the batch rolls the whole thing back.
+   */
+  async settle(
+    data: DonationCreate & { paymentId: string; credited: number },
+  ): Promise<boolean> {
+    const results = await this.db.batch([
+      this.db
+        .prepare(
+          `
+            INSERT INTO donations (id, goal_id, user_name, user_email, amount, payment_method, payment_id, status)
+            VALUES (?, ?, ?, ?, ?, 'stripe', ?, 'pending')
             ON CONFLICT(payment_id) DO NOTHING
-        `,
-      )
-      .bind(
-        id,
-        data.goalId,
-        data.userName,
-        data.userEmail,
-        data.amount,
-        data.paymentId,
-      )
-      .run();
-    return id;
+          `,
+        )
+        .bind(
+          crypto.randomUUID(),
+          data.goalId,
+          data.userName,
+          data.userEmail,
+          data.amount,
+          data.paymentId,
+        ),
+      this.db
+        .prepare(
+          `
+            UPDATE goals
+            SET current_amount = current_amount + ?, updated_at = datetime('now')
+            WHERE id = ? AND EXISTS (
+              SELECT 1 FROM donations
+              WHERE payment_id = ? AND status = 'pending'
+            )
+          `,
+        )
+        .bind(data.credited, data.goalId, data.paymentId),
+      this.db
+        .prepare(
+          `
+            UPDATE donations
+            SET status = 'completed'
+            WHERE payment_id = ? AND status = 'pending'
+          `,
+        )
+        .bind(data.paymentId),
+    ]);
+
+    // Statement index 1 is the goal credit; its `changes` is 0 on a replay.
+    return (results[1]?.meta.changes ?? 0) > 0;
   }
 
   async updateStatus(id: string, status: Donation["status"]): Promise<void> {
@@ -88,11 +120,16 @@ export class D1DonationRepository implements DonationRepository {
       .run();
   }
 
-  async saveMessage(id: string, message: string): Promise<void> {
-    await this.db
-      .prepare(`UPDATE donations SET message = ? WHERE id = ?`)
+  async saveMessage(id: string, message: string): Promise<boolean> {
+    // Guarda de un solo mensaje: si la fila ya tiene uno, no lo sobrescribe.
+    const result = await this.db
+      .prepare(
+        `UPDATE donations SET message = ?
+         WHERE id = ? AND (message IS NULL OR message = '')`,
+      )
       .bind(message, id)
       .run();
+    return (result.meta.changes ?? 0) > 0;
   }
 
   async findMessage(

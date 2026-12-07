@@ -18,7 +18,9 @@
     "wrangler:deploy": "astro build && wrangler deploy",
     "wrangler-migrate:local": "wrangler d1 migrations apply funding-app --local",
     "wrangler-migrate:prod": "wrangler d1 migrations apply funding-app --remote",
+    "stripe:listen": "bash scripts/stripe-listen.sh",
     "type-check": "npx astro check"
+
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.3",

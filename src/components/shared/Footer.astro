@@ -1,0 +1,78 @@
+---
+import {
+  LEGAL_CONTACT_EMAIL,
+  LEGAL_SITE_URL,
+} from "@/consts";
+
+const year = new Date().getFullYear();
+
+const legalLinks = [
+  { href: "/privacidad", text: "Aviso de Privacidad" },
+  { href: "/terminos", text: "Términos del Servicio" },
+  { href: "/reembolsos", text: "Política de Reembolsos" },
+];
+
+const siteLinks = [
+  { href: "/", text: "Inicio" },
+  { href: "/about", text: "Acerca de" },
+  { href: "/contacto", text: "Contacto y soporte" },
+];
+---
+
+<footer class="mt-auto w-full border-t border-white/10 bg-black/20 px-5 py-10 text-sm text-white/55">
+  <div class="mx-auto flex w-full max-w-5xl flex-col gap-8 md:flex-row md:justify-between">
+    <div class="max-w-xs">
+      <a href="/" class="mb-2 inline-flex items-center gap-2 text-white">
+        <img src="/image/logo.webp" alt="SofiFunding" width="20" height="20" />
+        <span class="text-base font-bold">Sofi<span class="text-cyan-400">Funding</span></span>
+      </a>
+      <p>
+        Plataforma de donaciones para apoyar metas y proyectos de la comunidad.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap gap-10">
+      <nav aria-label="Enlaces del sitio">
+        <h2 class="mb-3 text-xs font-semibold uppercase tracking-wider text-white/80">Sitio</h2>
+        <ul class="space-y-2">
+          {siteLinks.map((link) => (
+            <li>
+              <a class="transition-colors hover:text-white" href={link.href}>{link.text}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <nav aria-label="Enlaces legales">
+        <h2 class="mb-3 text-xs font-semibold uppercase tracking-wider text-white/80">Legal</h2>
+        <ul class="space-y-2">
+          {legalLinks.map((link) => (
+            <li>
+              <a class="transition-colors hover:text-white" href={link.href}>{link.text}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div>
+        <h2 class="mb-3 text-xs font-semibold uppercase tracking-wider text-white/80">Contacto</h2>
+        <ul class="space-y-2">
+          <li>
+            <a class="transition-colors hover:text-white" href={`mailto:${LEGAL_CONTACT_EMAIL}`}>
+              {LEGAL_CONTACT_EMAIL}
+            </a>
+          </li>
+          <li>
+            <a class="transition-colors hover:text-white" href={LEGAL_SITE_URL}>
+              funding.sofidev.top
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="mx-auto mt-8 w-full max-w-5xl border-t border-white/10 pt-6 text-xs text-white/40">
+    © {year} SofiFunding. Todos los derechos reservados. Pagos procesados por Stripe.
+  </div>
+</footer>

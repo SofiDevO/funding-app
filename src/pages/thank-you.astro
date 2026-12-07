@@ -1,4 +1,5 @@
 ---
+import Confetti from "@/components/shared/Confetti.astro";
 import { GetThankYou } from "@/application/use-cases/donations/get-thank-you";
 import { GetGoalById } from "@/application/use-cases/goals/get-by-id";
 import { D1DonationRepository } from "@/infrastructure/database/donation.repository";
@@ -7,16 +8,14 @@ import Layout from "@/layouts/Layout.astro";
 import Title from "@/components/shared/Title.astro";
 import { formatCurrency } from "@/lib/format";
 
-const orderId = Astro.url.searchParams.get("order_id") ?? "";
-const email = Astro.url.searchParams.get("email") ?? "";
+const sessionId = Astro.url.searchParams.get("session_id") ?? "";
 
-const result =
-  orderId && email
-    ? await new GetThankYou(
-        new D1DonationRepository(Astro.locals.db),
-        new D1GoalRepository(Astro.locals.db),
-      ).execute({ orderId, email })
-    : null;
+const result = sessionId
+  ? await new GetThankYou(
+      new D1DonationRepository(Astro.locals.db),
+      new D1GoalRepository(Astro.locals.db),
+    ).execute({ sessionId })
+  : null;
 
 const donation = result?.donation ?? null;
 const goal = donation
@@ -28,14 +27,19 @@ export const prerender = false;
 ---
 
 <Layout showHeader={false}>
-  <main data-order-id={orderId} data-email={email} data-type="donation">
+  <Confetti/>
+  <main data-session-id={sessionId} data-type="donation">
     {donation && goal ? (
-      <section class="w-full max-w-300 flex flex-col mx-auto justify-center items-center">
-        <Title as="h1" title="Gracias por tu donacion" isGradient />
-        <p>
+      <section class="w-full max-w-150 flex flex-col gap-4 mx-auto justify-center items-center h-full min-h-screen px-4">
+        <Title
+          class="text-6xl font-bold text-center"
+          title="Gracias por tu donacion"
+          isGradient
+        />
+        <p class="text-teal-300 font-bold">
           Has donado {formatCurrency(donation.amount)} a "{goal.title}"
         </p>
-        <div class="flex flex-col items-start gap-1 justify-start w-100">
+        <div class="flex flex-col items-start gap-1 justify-start w-full mb-3 px-2">
           <label
             class="font-bold text-amethyst-800 text-lg"
             for={`amount-${goal.id}`}
@@ -43,7 +47,7 @@ export const prerender = false;
             {goal.currentAmount.toFixed()}%
           </label>
           <progress
-            class="w-full"
+            class="w-full w3-round"
             id={`amount-${goal.id}`}
             max="100"
             value={goal.currentAmount}
@@ -51,30 +55,60 @@ export const prerender = false;
             {goal.currentAmount}%
           </progress>
         </div>
-
-        <ul>
-          {goal.rewards.map((reward) => (
-            <li>{reward}</li>
-          ))}
-        </ul>
-
-        <form data-thank-you-form>
-          <textarea
-            class="w-full p-2 border-none rounded bg-amethyst-200"
-            name="message"
-            data-thank-you-message
-            maxlength="500"
-            required
-          ></textarea>
-          <p data-thank-you-error hidden></p>
-          <p data-thank-you-status hidden></p>
-          <button
-            class="bg-amethyst-500 text-white py-2 px-4 rounded hover:bg-amethyst-600"
-            type="submit"
-          >
-            Enviar mensaje
-          </button>
-        </form>
+        {goal.rewards !== undefined && goal.rewards.length > 0 && (
+          <>
+            <Title
+              title="Estas son tus recompenzas: "
+              isGradient
+              as="h3"
+              class="mb-3 text-sm text-left"
+            />
+            <ul>
+              {goal.rewards.map((reward) => (
+                <li>{reward}</li>
+              ))}
+            </ul>
+          </>
+        )}
+        <div class="flex items-star flex-col w-full">
+          <Title
+            title={donation.message ? "Tu mensaje" : "Deja tu mensaje"}
+            isGradient
+            as="h2"
+            class="mb-3 text-left"
+          />
+          {donation.message ? (
+            <div data-thank-you-done class="flex flex-col gap-2">
+              <p class="text-teal-500 text-sm">Tu mensaje ya fue enviado. Solo se permite un mensaje por donacion.</p>
+              <p class="rounded bg-amethyst-200/10 p-3">{donation.message}</p>
+              <a class="text-amethyst-400 underline" href="/">Volver al inicio</a>
+            </div>
+          ) : (
+            <form data-thank-you-form class="flex w-full flex-col gap-3">
+              <textarea
+                class="w-full p-2 border-none rounded bg-amethyst-200 text-black"
+                name="message"
+                data-thank-you-message
+                maxlength="500"
+                placeholder="Deja un mensaje para el muro de reconocimiento"
+                required
+              ></textarea>
+              <p data-thank-you-error hidden class="text-red-400 text-sm">
+                No se pudo enviar el mensaje. Intenta de nuevo.
+              </p>
+              <p data-thank-you-status hidden class="text-teal-500 text-sm">
+                Mensaje enviado. Gracias por tu apoyo.
+              </p>
+              <button
+                data-thank-you-submit
+                class="bg-amethyst-500 text-white py-2 px-4 rounded hover:bg-amethyst-600 disabled:opacity-60"
+                type="submit"
+              >
+                Enviar mensaje
+              </button>
+            </form>
+          )}
+        </div>
       </section>
     ) : (
       <section
@@ -105,19 +139,18 @@ export const prerender = false;
   const RETRY_DELAY_MS = 2000;
 
   function startRetry() {
-    const main = document.querySelector("main[data-order-id]");
+    const main = document.querySelector("main[data-session-id]");
     const pending = document.querySelector("[data-thank-you-pending]");
     if (!pending) return;
 
-    const orderId = main?.dataset.orderId ?? "";
-    const email = main?.dataset.email ?? "";
+    const sessionId = main?.dataset.sessionId ?? "";
     const type = main?.dataset.type ?? "donation";
 
     let attempts = 0;
 
     async function attempt() {
       const res = await fetch(
-        `/api/thank-you?order_id=${orderId}&email=${email}&type=${type}`,
+        `/api/thank-you?session_id=${encodeURIComponent(sessionId)}&type=${type}`,
         { cache: "no-store" },
       );
 
@@ -145,10 +178,9 @@ export const prerender = false;
   const statusEl = document.querySelector("[data-thank-you-status]");
 
   function getParams() {
-    const main = document.querySelector("main[data-order-id]");
+    const main = document.querySelector("main[data-session-id]");
     return {
-      orderId: main?.dataset.orderId ?? "",
-      email: main?.dataset.email ?? "",
+      sessionId: main?.dataset.sessionId ?? "",
       type: main?.dataset.type ?? "donation",
     };
   }
@@ -157,27 +189,48 @@ export const prerender = false;
     e.preventDefault();
 
     const textarea = document.querySelector("[data-thank-you-message]");
+    const submitBtn = document.querySelector("[data-thank-you-submit]");
     const message = (textarea?.value ?? "").trim();
 
+    if (errorEl) {
+      errorEl.hidden = true;
+      errorEl.textContent = "No se pudo enviar el mensaje. Intenta de nuevo.";
+    }
+    if (statusEl) statusEl.hidden = true;
+
     if (!message) {
-      if (errorEl) errorEl.hidden = false;
+      if (errorEl) {
+        errorEl.textContent = "Escribe un mensaje antes de enviarlo.";
+        errorEl.hidden = false;
+      }
       return;
     }
 
-    const { orderId, email } = getParams();
+    const { sessionId } = getParams();
+    if (submitBtn) submitBtn.disabled = true;
 
     const res = await fetch("/api/thank-you/message", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ order_id: orderId, email, message }),
+      body: JSON.stringify({ session_id: sessionId, message }),
     });
 
     if (res.ok) {
       if (statusEl) statusEl.hidden = false;
       if (textarea) textarea.value = "";
-    } else {
-      if (errorEl) errorEl.hidden = false;
+      // Una donacion acepta un solo mensaje: volvemos al inicio para evitar reenvios.
+      window.location.assign("/");
+      return;
     }
+
+    // 409 = ya tenia mensaje (doble click / recarga). Mostramos estado final.
+    if (res.status === 409) {
+      window.location.reload();
+      return;
+    }
+
+    if (errorEl) errorEl.hidden = false;
+    if (submitBtn) submitBtn.disabled = false;
   });
 
   // Registro con astro:page-load (patron de delegacion de amount.js).
@@ -187,3 +240,32 @@ export const prerender = false;
 
   document.addEventListener("astro:page-load", initThankYou);
 </script>
+
+<style>
+  progress::-webkit-progress-bar {
+    border-radius: 9px;
+    overflow: hidden;
+  }
+  progress[value]::-webkit-progress-value {
+    background-image:
+      -webkit-linear-gradient(
+        -45deg,
+        transparent 33%,
+        rgba(0, 0, 0, 0.1) 33%,
+        rgba(0, 0, 0, 0.1) 66%,
+        transparent 66%
+      ),
+      -webkit-linear-gradient(
+          top,
+          rgba(255, 255, 255, 0.25),
+          rgba(0, 0, 0, 0.25)
+        ),
+      -webkit-linear-gradient(left, #09c, #f44);
+
+    border-radius: 2px;
+    background-size:
+      35px 20px,
+      100% 100%,
+      100% 100%;
+  }
+</style>

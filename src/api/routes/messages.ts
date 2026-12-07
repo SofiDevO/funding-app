@@ -8,10 +8,10 @@ import type { AppEnv } from "@/types/env";
 import { D1DonationRepository } from "@/infrastructure/database/donation.repository";
 import { D1GoalRepository } from "@/infrastructure/database/goal.repository";
 import { GetThankYou } from "@/application/use-cases/donations/get-thank-you";
-import { BadRequestError, NotFoundError } from "../errors/http-error";
+import { BadRequestError, ConflictError, NotFoundError } from "../errors/http-error";
 import { thankYouMessageSchema, thankYouQuerySchema } from "../schemas/donation-schema";
 import { parseBody } from "../middleware/validate";
-import { SaveDonationMesaage } from "@/application/use-cases/donations/save-message";
+import { SaveDonationMessage } from "@/application/use-cases/donations/save-message";
 
 const messages = new Hono<AppEnv>();
 
@@ -20,13 +20,13 @@ messages.get("/thank-you", async (c) => {
   const parsed = thankYouQuerySchema.safeParse(c.req.query());
 
   if (!parsed.success) {
-    throw new BadRequestError("Parametros invalidos: order_id, email");
+    throw new BadRequestError("Parametros invalidos: session_id");
   }
 
   const result = await new GetThankYou(
     new D1DonationRepository(c.get("db")),
     new D1GoalRepository(c.get("db")),
-  ).execute({ orderId: parsed.data.order_id, email: parsed.data.email });
+  ).execute({ sessionId: parsed.data.session_id });
 
   if (!result) throw new NotFoundError("Donacion no encontrada");
   if (!result.goal) throw new NotFoundError("Meta no encontrada");
@@ -38,15 +38,20 @@ messages.get("/thank-you", async (c) => {
 messages.post("/thank-you/message", async (c)=>{
     const body = await parseBody(c, thankYouMessageSchema);
 
-    const saved = await new SaveDonationMesaage(
+    const result = await new SaveDonationMessage(
         new D1DonationRepository(c.get("db")),
     ).execute({
-        orderId:body.order_id,
-        email:body.email,
+        sessionId: body.session_id,
         message: body.message,
     });
-    if(!saved) throw new NotFoundError("Donation notfound");
-    return c.json({success: true})
+
+    if (!result.ok && result.reason === "not_found") {
+        throw new NotFoundError("Donacion no encontrada");
+    }
+    if (!result.ok) {
+        throw new ConflictError("Esta donacion ya tiene un mensaje");
+    }
+    return c.json({ success: true })
 })
 
 export default messages;

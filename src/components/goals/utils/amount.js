@@ -1,8 +1,11 @@
-const LS_FEE_RATE = 0.05;
-const LS_FEE_FIXED = 0.50;
+// Mirror of src/lib/fees.ts (Stripe Mexico, USD charge, worst case:
+// international card + currency conversion + IVA). Keep both in sync; the
+// backend recalculates before creating the Checkout Session.
+const STRIPE_FEE_RATE = 0.0708;
+const STRIPE_FEE_FIXED = 0.2;
 
 function grossUpFees(net) {
-  return Math.ceil(((net + LS_FEE_FIXED) / (1 - LS_FEE_RATE)) * 100) / 100;
+  return Math.ceil(((net + STRIPE_FEE_FIXED) / (1 - STRIPE_FEE_RATE)) * 100) / 100;
 }
 
 function initAmountForms() {

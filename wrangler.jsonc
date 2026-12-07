@@ -14,8 +14,7 @@
 		"enabled": false,
 	},
 	"vars": {
-		"LEMONSQUEEZY_STORE_ID": "486636",
-		"LEMONSQUEEZY_VARIANT_ID": "2188416",
+		"STRIPE_PRODUCT_ID": "prod_VlLwLl6FC8GhNW",
 		"R2_PUBLIC_URL": "https://funding-app-bucket.sofidev.top",
 		"TWITCH_CHANNEL_LOGIN": "sofidev"
 	},

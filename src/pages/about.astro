@@ -1,14 +1,42 @@
 ---
 import Title from "@/components/shared/Title.astro";
 import Layout from "@/layouts/Layout.astro";
+import { LEGAL_CONTACT_EMAIL, LEGAL_SITE_URL } from "@/consts";
 ---
 
-<Layout>
-    <main class="flex flex-col items-center justify-center w-full h-screen *:text-white">
-        <Title as="h1" title="Abodut" />
-        <p>
-            Abodut is a platform that connects entre businesses and individuals
-            looking for opportunities to collaborate and
-        </p>
+<Layout
+    title="Acerca de SofiFunding"
+    description="SofiFunding es una plataforma para apoyar metas y proyectos mediante donaciones."
+>
+    <main class="mx-auto w-full max-w-3xl px-5 pb-24 pt-32 text-white/75">
+        <Title as="h1" title="Acerca de SofiFunding" class="mb-8 text-white" />
+
+        <div class="space-y-4 leading-relaxed">
+            <p>
+                SofiFunding es una plataforma que permite a creadores y proyectos
+                publicar metas de recaudación y recibir donaciones voluntarias
+                de su comunidad, de forma simple y transparente.
+            </p>
+            <p>
+                Cada meta muestra su progreso en tiempo real. Los donantes eligen
+                el monto, pueden cubrir la comisión de procesamiento si lo desean
+                y, si quieren, dejan un mensaje que aparece en el muro de
+                reconocimiento.
+            </p>
+            <p>
+                Los pagos se procesan de forma segura a través de
+                <strong>Stripe</strong>; no almacenamos datos de tarjetas.
+            </p>
+
+            <h2 class="pt-4 text-xl font-bold text-white">Enlaces</h2>
+            <ul class="list-disc space-y-1 pl-6">
+                <li>Sitio: <a class="text-violet-400 underline" href={LEGAL_SITE_URL}>{LEGAL_SITE_URL}</a></li>
+                <li><a class="text-violet-400 underline" href="/contacto">Contacto y soporte</a></li>
+                <li><a class="text-violet-400 underline" href="/privacidad">Aviso de Privacidad</a></li>
+                <li><a class="text-violet-400 underline" href="/terminos">Términos del Servicio</a></li>
+                <li><a class="text-violet-400 underline" href="/reembolsos">Política de Reembolsos</a></li>
+                <li>Correo: <a class="text-violet-400 underline" href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a></li>
+            </ul>
+        </div>
     </main>
 </Layout>

@@ -1,5 +1,6 @@
 ---
 import GradientBg from "@/components/shared/gradient-bg/GradientBg.astro";
+import Footer from "@/components/shared/Footer.astro";
 import BaseHead from "../components/BaseHead.astro";
 import Header from "@sofidevo/astro-dynamic-header/Header";
 
@@ -14,8 +15,14 @@ const { title, description, image, showHeader = true } = Astro.props as Props;
 
 const menuItems = [
   { link: "/about", text: "About" },
-  { link: "/contact", text: "Contact" },
+  { link: "/contacto", text: "Contacto" },
 ];
+
+// El footer no se muestra en el panel de administración ni en los flujos de
+// autenticación o pago, donde la pantalla ocupa todo el alto.
+const hideFooter = /^\/(admin|login|register|thank-you)(\/|$)/.test(
+  Astro.url.pathname,
+);
 ---
 
 <html lang="es">
@@ -62,6 +69,7 @@ const menuItems = [
         </Header>
       )}
       <slot />
+      {!hideFooter && <Footer />}
     </GradientBg>
   </body>
 </html>

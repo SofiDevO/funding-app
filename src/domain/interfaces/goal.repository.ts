@@ -75,7 +75,7 @@ export interface GoalRepository {
      * Finds a single goal by its UUID v4 identifier regardless of its `status`.
      *
      * Used by the checkout flow to validate `status = 'active'` before
-     * creating a Lemon Squeezy order, and by `GET /api/goals/:id` to render
+     * creating a Stripe Checkout Session, and by `GET /api/goals/:id` to render
      * the goal detail page (`src/pages/goals/[id].astro`).
      *
      * @param id - UUID v4 string (`TEXT PRIMARY KEY` in D1, validated with
@@ -139,15 +139,17 @@ export interface GoalRepository {
     /**
      * Increments `goals.current_amount` by `amount` for the given goal ID.
      *
-     * This method is called exclusively from the Lemon Squeezy webhook handler
-     * (`POST /api/webhooks/lemonsqueezy`, in `src/api/routes/webhooks.ts`) after
-     * an `order_created` event with `status: 'paid'` is verified and the
-     * `custom_data.goalId` branch is taken.
+     * This method is called from the donations flow after a Stripe Checkout
+     * Session is confirmed as paid (`POST /api/webhooks/stripe`, in
+     * `src/api/routes/webhooks.ts`). The webhook implementation uses the
+     * transactional `DonationRepository.settle()` instead of calling this
+     * method directly, so the donation insert and the goal credit commit or
+     * roll back together; the method stays available for other callers.
      *
-     * The credited amount is **not** the raw `order.total` from Lemon Squeezy
+     * The credited amount is **not** the raw `session.amount_total` from Stripe
      * when the donor opted to cover fees — it is:
      * ```
-     * credited = custom_data.intendedAmount ?? order.total
+     * credited = metadata.intendedAmount ?? session.amount_total
      * ```
      * Both values are in **USD units** (e.g. `10` = $10.00), matching the `REAL`
      * type of `goals.current_amount` and `goals.target_amount` in D1.
@@ -166,9 +168,9 @@ export interface GoalRepository {
      *
      * @example
      * ```ts
-     * // Inside the Lemon Squeezy webhook handler (goalId branch):
-     * const intendedAmount = payload.meta.custom_data?.intendedAmount;
-     * const credited = intendedAmount ?? payload.data.attributes.total;
+     * // Inside the Stripe webhook handler (goalId branch):
+     * const intendedAmount = session.metadata?.intendedAmount;
+     * const credited = intendedAmount ?? session.amount_total / 100;
      *
      * await repo.updateProgress(custom_data.goalId, credited);
      *

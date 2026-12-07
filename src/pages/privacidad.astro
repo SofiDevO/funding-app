@@ -1,0 +1,179 @@
+---
+import LegalLayout from "@/layouts/LegalLayout.astro";
+import {
+  LEGAL_CONTACT_EMAIL,
+  LEGAL_ENTITY,
+  LEGAL_LAST_UPDATED,
+  LEGAL_LOCATION,
+  LEGAL_SITE_URL,
+} from "@/consts";
+---
+
+<LegalLayout title="Aviso de Privacidad" updated={LEGAL_LAST_UPDATED}>
+  <p>
+    El presente Aviso de Privacidad describe cómo <strong>{LEGAL_ENTITY}</strong>
+    ("nosotros"), responsable del sitio <strong>SofiFunding</strong>
+    (<a href={LEGAL_SITE_URL}>{LEGAL_SITE_URL}</a>), recaba, usa, protege y
+    conserva tus datos personales, en términos de la Ley Federal de Protección
+    de Datos Personales en Posesión de los Particulares (LFPDPPP).
+  </p>
+  <p>
+    Al usar el sitio o realizar una donación, aceptas las prácticas descritas
+    en este aviso. Domicilio del responsable: {LEGAL_LOCATION}.
+  </p>
+
+  <h2>1. Datos personales que recabamos</h2>
+
+  <h3>Cuando realizas una donación</h3>
+  <ul>
+    <li>Nombre y correo electrónico que capturas en el Checkout de Stripe.</li>
+    <li>
+      Monto de la donación, moneda, fecha, estado del pago e identificador de la
+      sesión de pago de Stripe.
+    </li>
+    <li>
+      Mensaje opcional que dejas en la página de agradecimiento. Si lo escribes,
+      se muestra públicamente en el muro de reconocimiento junto con tu nombre y
+      el monto.
+    </li>
+  </ul>
+
+  <h3>Cuando creas una cuenta</h3>
+  <ul>
+    <li>Nombre de usuario, correo electrónico, rol y foto de perfil (si la subes).</li>
+    <li>
+      Contraseña. Nunca la guardamos en texto claro: se almacena únicamente como
+      hash derivado con PBKDF2.
+    </li>
+  </ul>
+
+  <h3>Datos técnicos</h3>
+  <ul>
+    <li>
+      Dirección IP, agente de usuario, fecha y hora de acceso, y registros
+      técnicos generados por Cloudflare al servir el sitio.
+    </li>
+    <li>
+      Una cookie de sesión llamada <code>auth_token</code> cuando inicias sesión.
+    </li>
+  </ul>
+
+  <h3>Datos de pago</h3>
+  <p>
+    El número de tarjeta, el código de seguridad y los demás datos financieros
+    los captura y procesa directamente <strong>Stripe</strong> en su página de
+    pago alojada. Nosotros <strong>no</strong> recibimos ni almacenamos esos datos.
+  </p>
+
+  <h2>2. Finalidades del tratamiento</h2>
+  <p><strong>Finalidades primarias</strong> (necesarias para el servicio):</p>
+  <ul>
+    <li>Procesar, registrar y acreditar donaciones a la meta correspondiente.</li>
+    <li>Confirmar el pago y permitirte dejar un mensaje de agradecimiento.</li>
+    <li>Mostrar el muro de reconocimiento con tu nombre, mensaje y monto.</li>
+    <li>Crear y administrar cuentas, autenticar sesiones y atender la recuperación de contraseña.</li>
+    <li>Prevenir fraude y abuso, y cumplir obligaciones legales o contables.</li>
+  </ul>
+  <p>
+    <strong>No</strong> usamos tus datos para publicidad, no los vendemos ni los
+    rentamos, y no elaboramos perfiles comerciales sobre ti.
+  </p>
+
+  <h2>3. Cookies y tecnologías similares</h2>
+  <ul>
+    <li>
+      Cookie de sesión <code>auth_token</code>: necesaria para mantener tu inicio
+      de sesión.
+    </li>
+    <li>
+      Cloudflare puede establecer cookies estrictamente necesarias para
+      seguridad y protección contra abuso.
+    </li>
+    <li>
+      No usamos cookies publicitarias ni de rastreo de terceros con fines de
+      mercadotecnia.
+    </li>
+  </ul>
+
+  <h2>4. Transferencias y encargados del tratamiento</h2>
+  <p>
+    Para operar el servicio compartimos únicamente lo necesario con los
+    siguientes terceros, que pueden tratar los datos en tu país o en el
+    extranjero (principalmente Estados Unidos):
+  </p>
+  <ul>
+    <li><strong>Stripe, Inc.</strong> — procesamiento de pagos y prevención de fraude.</li>
+    <li><strong>Cloudflare, Inc.</strong> — hosting, red y base de datos del sitio.</li>
+    <li>
+      <strong>Twitch Interactive, Inc.</strong> — solo se consulta el estado en
+      vivo del canal; no recibe tus datos personales.
+    </li>
+    <li>
+      <strong>Proveedor de correo transaccional</strong> — únicamente para
+      enviar correos de recuperación de contraseña, cuando esa función se
+      habilite.
+    </li>
+  </ul>
+  <p>
+    No vendemos, rentamos ni comercializamos tus datos. Solo los compartimos
+    para operar el servicio, con tu consentimiento o cuando la ley lo exija.
+  </p>
+
+  <h2>5. Conservación</h2>
+  <p>
+    Conservamos los registros de donaciones mientras exista la meta o la cuenta
+    asociada, así como por motivos contables, fiscales y de seguridad. Los datos
+    de cuenta se conservan mientras la cuenta esté activa. Los registros
+    técnicos de Cloudflare se conservan por los periodos limitados que establece
+    ese proveedor. Puedes solicitar la eliminación de tus datos (ver la sección
+    de derechos ARCO).
+  </p>
+
+  <h2>6. Derechos ARCO</h2>
+  <p>
+    Tienes derecho a <strong>Acceder</strong> a tus datos, <strong>Rectificarlos</strong>
+    cuando sean inexactos, <strong>Cancelarlos</strong> cuando ya no sean necesarios y
+    <strong>Oponerte</strong> a su tratamiento.
+  </p>
+  <p>
+    Para ejercerlos, escribe a
+    <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a> indicando tu
+    nombre, el derecho que deseas ejercer, la descripción de los datos
+    involucrados y un medio para contactarte. Responderemos en un plazo máximo de
+    20 días hábiles.
+  </p>
+  <p>
+    Si consideras que tu solicitud no fue atendida correctamente, puedes acudir
+    a la autoridad mexicana competente en materia de protección de datos
+    personales.
+  </p>
+
+  <h2>7. Seguridad</h2>
+  <p>
+    Aplicamos medidas razonables: conexión cifrada por HTTPS, contraseñas con
+    hash PBKDF2, sesiones firmadas con JWT, verificación de la firma de los
+    webhooks de pago y acceso restringido a la base de datos. Ningún sistema es
+    100 % seguro, por lo que no podemos garantizar la seguridad absoluta de la
+    información.
+  </p>
+
+  <h2>8. Menores de edad</h2>
+  <p>
+    El sitio no está dirigido a personas menores de 18 años y no recabamos sus
+    datos a sabiendas. Si eres tutor y detectas que un menor nos proporcionó
+    datos, escríbenos para eliminarlos.
+  </p>
+
+  <h2>9. Cambios a este aviso</h2>
+  <p>
+    Podemos actualizar este Aviso de Privacidad. La versión vigente siempre se
+    publica en esta página con su fecha de última actualización. Los cambios
+    sustanciales se anunciarán en el sitio.
+  </p>
+
+  <h2>10. Contacto</h2>
+  <p>
+    Responsable: {LEGAL_ENTITY}, {LEGAL_LOCATION}. Correo:
+    <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>.
+  </p>
+</LegalLayout>

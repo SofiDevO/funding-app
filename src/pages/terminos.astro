@@ -1,0 +1,157 @@
+---
+import LegalLayout from "@/layouts/LegalLayout.astro";
+import {
+  LEGAL_CONTACT_EMAIL,
+  LEGAL_ENTITY,
+  LEGAL_LAST_UPDATED,
+  LEGAL_LOCATION,
+  LEGAL_SITE_URL,
+} from "@/consts";
+---
+
+<LegalLayout title="Términos del Servicio" updated={LEGAL_LAST_UPDATED}>
+  <p>
+    Estos Términos del Servicio ("Términos") regulan el uso de
+    <strong>SofiFunding</strong> (<a href={LEGAL_SITE_URL}>{LEGAL_SITE_URL}</a>),
+    operado por <strong>{LEGAL_ENTITY}</strong> ("nosotros"). Al crear una cuenta,
+    donar o usar el sitio aceptas estos Términos y el
+    <a href="/privacidad">Aviso de Privacidad</a>.
+  </p>
+
+  <h2>1. Descripción del servicio</h2>
+  <p>
+    SofiFunding es una plataforma para publicar metas de recaudación y recibir
+    donaciones voluntarias hacia ellas. Los pagos se procesan mediante
+    <strong>Stripe</strong>. No somos una entidad financiera ni custodiamos tu dinero:
+    solo registramos las donaciones que la pasarela confirma como pagadas.
+  </p>
+
+  <h2>2. Elegibilidad y cuentas</h2>
+  <ul>
+    <li>Debes tener al menos 18 años y capacidad legal para contratar.</li>
+    <li>
+      Eres responsable de la veracidad de los datos de tu cuenta y de mantener
+      tu contraseña en secreto. Notifícanos de inmediato cualquier uso no
+      autorizado.
+    </li>
+    <li>Una persona no debe crear cuentas para suplantar a otra o evadir una sanción.</li>
+  </ul>
+
+  <h2>3. Donaciones y pagos</h2>
+  <ul>
+    <li>
+      Las donaciones son <strong>voluntarias</strong> y se destinan a la meta
+      elegida. El monto lo confirma la pasarela al momento del pago.
+    </li>
+    <li>
+      Puedes marcar la opción de cubrir la comisión de procesamiento; es
+      opcional y su costo se muestra antes de pagar.
+    </li>
+    <li>
+      Salvo que la ley lo exija o que exista un error de cobro demostrable, las
+      donaciones <strong>no son reembolsables</strong>. Si crees que hubo un cargo
+      incorrecto, escríbenos y lo revisaremos.
+    </li>
+    <li>
+      Las donaciones no son deducibles de impuestos salvo que se emita el
+      comprobante correspondiente, lo cual no está garantizado.
+    </li>
+    <li>
+      Los datos de tu tarjeta los trata Stripe conforme a sus propios términos y
+      política de privacidad. No los almacenamos.
+    </li>
+  </ul>
+
+  <h2>4. Contenido que publicas</h2>
+  <p>
+    El nombre, el mensaje y el monto que dejes en la página de agradecimiento
+    pueden mostrarse públicamente en el muro de reconocimiento. Conservas la
+    titularidad de tu contenido y nos otorgas una licencia limitada, no
+    exclusiva y gratuita para mostrarlo, moderarlo y almacenarlo mientras uses el
+    servicio.
+  </p>
+  <p>No puedes publicar contenido que:</p>
+  <ul>
+    <li>sea ilegal, difamatorio, fraudulento o engañoso;</li>
+    <li>promueva odio, acoso, violencia o discriminación;</li>
+    <li>contenga datos personales de terceros sin su consentimiento;</li>
+    <li>sea spam, malware o enlaces maliciosos;</li>
+    <li>infrinja derechos de autor, marca u otros derechos de propiedad intelectual.</li>
+  </ul>
+  <p>
+    Podemos eliminar contenido que viole estos Términos o la ley, sin previo
+    aviso y sin que ello genere derecho a indemnización.
+  </p>
+
+  <h2>5. Conductas prohibidas</h2>
+  <ul>
+    <li>Usar el sitio para fines ilícitos o para fraude con tarjetas.</li>
+    <li>Intentar acceder sin autorización a cuentas, servidores o bases de datos.</li>
+    <li>Realizar pagos con fondos ajenos sin autorización de su titular.</li>
+    <li>Interferir con el funcionamiento del servicio o sobrecargarlo.</li>
+    <li>Automatizar solicitudes abusivas (scraping, spam de formularios, etc.).</li>
+  </ul>
+
+  <h2>6. Propiedad intelectual</h2>
+  <p>
+    El nombre SofiFunding, el diseño, el código y los elementos visuales del
+    sitio nos pertenecen o se usan con licencia. No puedes copiarlos,
+    reproducirlos ni distribuirlos sin autorización, salvo el uso personal y
+    legítimo del servicio.
+  </p>
+
+  <h2>7. Servicios de terceros</h2>
+  <p>
+    El sitio depende de servicios de Stripe (pagos), Cloudflare (hosting y red),
+    Twitch (estado en vivo) y otros proveedores técnicos. Sus servicios se rigen
+    por sus propios términos y políticas, que puedes consultar en sus sitios
+    oficiales. No somos responsables de sus contenidos ni de sus fallas.
+  </p>
+
+  <h2>8. Disponibilidad y limitación de responsabilidad</h2>
+  <p>
+    El servicio se ofrece "tal cual" y "según disponibilidad". Podemos
+    suspenderlo, modificarlo o interrumpirlo por mantenimiento o causas ajenas a
+    nuestro control. En la medida permitida por la ley, no respondemos por
+    daños indirectos, incidentales o por lucro cesante derivados del uso o de la
+    imposibilidad de usar el sitio. Si una meta no alcanza su objetivo, las
+    donaciones ya realizadas no se reembolsan automáticamente.
+  </p>
+
+  <h2>9. Indemnización</h2>
+  <p>
+    Aceptas mantenernos indemnes frente a reclamos, daños o gastos (incluidos
+    honorarios legales razonables) derivados de tu uso indebido del sitio, del
+    contenido que publiques o de la violación de estos Términos o de derechos de
+    terceros.
+  </p>
+
+  <h2>10. Terminación</h2>
+  <p>
+    Podemos suspender o cancelar tu cuenta si violas estos Términos o la ley.
+    También puedes dejar de usar el servicio en cualquier momento. Las
+    obligaciones de pago ya realizadas y las cláusulas de propiedad intelectual,
+    indemnización y limitación de responsabilidad sobreviven a la terminación.
+  </p>
+
+  <h2>11. Ley aplicable y jurisdicción</h2>
+  <p>
+    Estos Términos se rigen por las leyes de los Estados Unidos Mexicanos.
+    Cualquier controversia se someterá a los tribunales competentes de
+    {LEGAL_LOCATION}, renunciando a cualquier otro fuero que pudiera
+    corresponder.
+  </p>
+
+  <h2>12. Cambios a los Términos</h2>
+  <p>
+    Podemos actualizar estos Términos. Publicaremos la versión vigente en esta
+    página con su fecha. Si sigues usando el servicio después de una
+    actualización, se entenderá que la aceptas.
+  </p>
+
+  <h2>13. Contacto</h2>
+  <p>
+    Dudas sobre estos Términos:
+    <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>.
+  </p>
+</LegalLayout>

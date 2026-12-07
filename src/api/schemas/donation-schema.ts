@@ -8,8 +8,10 @@ export const donationCheckoutSchema = z.object({
 
 
 export const thankYouQuerySchema = z.object({
-  order_id: z.string().min(1),
-  email: z.email(),
+  // Stripe redirects with the Checkout Session id (`cs_...`). It is the same
+  // value stored in `donations.payment_id` and doubles as an unguessable
+  // bearer token for the thank-you page and the message form.
+  session_id: z.string().min(1),
   // Rama de tips pendiente en el modulo de Tips (ver [[Tips Feature]]); la
   // pantalla unifica ambas ramas con este parametro.
   type: z.enum(["donation", "tip"]).optional().default("donation"),
@@ -17,8 +19,7 @@ export const thankYouQuerySchema = z.object({
 
 
 export const thankYouMessageSchema = z.object({
-  order_id: z.string().min(1),
-  email: z.email(),
+  session_id: z.string().min(1),
   message: z.string().min(1).max(500),
   type: z.enum(["donation", "tip"]).optional().default("donation"),
 });

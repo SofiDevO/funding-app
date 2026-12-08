@@ -15,10 +15,18 @@ import Title from "@/components/shared/Title.astro";
         title="Crear una cuenta"
         isGradient={true}
       />
+      <p
+        data-register-error
+        hidden
+        role="alert"
+        class="text-red-500 text-xs mt-3"
+      ></p>
       <Form
+        data-register-form
         submitLabel="Registrarse"
         transition:animate={"slide"}
         transition:name="form-register"
+        action="/api/auth/register"
         class="max-w-100"
       >
         <FormInput
@@ -26,21 +34,29 @@ import Title from "@/components/shared/Title.astro";
           type="text"
           label="Username"
           autocomplete="username"
+          minlength="3"
+          maxlength="30"
         />
         <FormInput
           name="email"
           type="email"
           label="Email"
           autocomplete="email"
-          />
+        />
 
-        <FormInput name="password" type="password" label="Password" autocomplete="new-password" min-length="8"/>
+        <FormInput
+          name="password"
+          type="password"
+          label="Password"
+          autocomplete="new-password"
+          minlength="8"
+        />
         <FormInput
           name="confirm_password"
           type="password"
           label="Confirm Password"
           autocomplete="new-password"
-          min-length="8"
+          minlength="8"
         />
       </Form>
       <p class="text-amethyst-300 flex items-center gap-2 text-md md:text-sm mt-4">
@@ -57,3 +73,51 @@ import Title from "@/components/shared/Title.astro";
     </section>
   </main>
 </Layout>
+
+<script is:inline data-astro-rerun>
+  const form = document.querySelector("[data-register-form]");
+  const errorEl = document.querySelector("[data-register-error]");
+
+  function showError(message) {
+    if (!errorEl) return;
+    errorEl.textContent = message;
+    errorEl.hidden = false;
+  }
+
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (errorEl) errorEl.hidden = true;
+
+    const data = new FormData(form);
+
+    if (data.get("password") !== data.get("confirm_password")) {
+      showError("Las contraseñas no coinciden.");
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        // Same origin: the browser stores the httpOnly cookie from the response.
+        credentials: "same-origin",
+        body: JSON.stringify({
+          username: String(data.get("username") ?? ""),
+          email: String(data.get("email") ?? ""),
+          password: String(data.get("password") ?? ""),
+        }),
+      });
+
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        showError(body?.error ?? "No se pudo crear la cuenta.");
+        return;
+      }
+
+      // Registration only creates donors: send them to the public home.
+      window.location.href = "/";
+    } catch {
+      showError("No se pudo conectar con el servidor.");
+    }
+  });
+</script>

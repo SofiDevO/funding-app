@@ -1,16 +1,12 @@
 ---
 import UserHeader from "./UserHeader.astro";
 
-// const { user } = Astro.locals
-const user = {
-  username: "sofidev",
-  avatar_url: "/image/profile.png",
-  email: "correo@falso.com",
-};
+const { user } = Astro.locals
 
-const avatar = user.avatar_url
-  ? user.avatar_url
-  : "https://www.shareicon.net/data/512x512/2016/05/24/770117_people_512x512.png";
+const username = user?.username ?? "Admin";
+const role = user?.role ?? "admin";
+const avatar = "/image/resources/profile_square.jpg";
+
 ---
 
 <aside id="dashboard-sidebar" class="sidebar active" data-sidebar>
@@ -37,7 +33,7 @@ const avatar = user.avatar_url
       ></iconify-icon>
       <span class="text text-sm">Ajustes</span></a
     >
-    <a class="logout" href="/logout">
+    <a class="logout" href="/logout" data-astro-reload data-astro-prefetch="false">
       <iconify-icon icon="majesticons:logout" width="20" height="20"
       ></iconify-icon>
       <span class="text text-sm">Salir</span></a

@@ -1,4 +1,23 @@
-import type {TopContributor} from "../entities/top-contributor";
-export interface StatsRepository{
-    findTopContributor(): Promise<TopContributor | null>;
-};
+import type {
+  AdminOverview,
+  GoalProgressSummary,
+  RecentDonation,
+  RecentMessage,
+  TipsSummary,
+} from "../entities/admin-overview";
+import type { TopContributor } from "../entities/top-contributor";
+
+/**
+ * Read-only aggregates used by public stats and the admin dashboard.
+ *
+ * Implementations may use any storage engine; the contract only speaks in
+ * domain read models.
+ */
+export interface StatsRepository {
+  findTopContributor(): Promise<TopContributor | null>;
+  findOverview(): Promise<AdminOverview>;
+  findRecentDonations(limit: number): Promise<RecentDonation[]>;
+  findGoalProgress(limit: number): Promise<GoalProgressSummary[]>;
+  findRecentMessages(limit: number): Promise<RecentMessage[]>;
+  findTipsSummary(): Promise<TipsSummary>;
+}

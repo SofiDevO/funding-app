@@ -34,6 +34,7 @@ const [goals, completedGoals] = await Promise.all([
             targetAmount={goal.targetAmount}
             currentAmount={goal.currentAmount ?? 0}
             image={goal.imageUrl ?? "/image/goal.png"}
+            status={goal.status}
           />
         ))}
       </div>

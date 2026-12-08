@@ -1,0 +1,127 @@
+---
+import Title from "@/components/shared/Title.astro";
+import type { GoalProgressSummary } from "@/domain/entities/admin-overview";
+import { formatCurrency } from "@/lib/format";
+import {
+  calculatePercentage,
+  formatPercentage,
+  getBarPercentage,
+} from "@/lib/progress";
+import BentoCard from "../CardBento.astro";
+import StatusPill from "./StatusPill.astro";
+
+interface Props {
+  item: string;
+  goals: GoalProgressSummary[];
+}
+
+const { item, goals } = Astro.props as Props;
+
+const statusMap = {
+  active: { label: "Activa", tone: "success" },
+  completed: { label: "Completada", tone: "info" },
+  draft: { label: "Borrador", tone: "neutral" },
+  paused: { label: "Pausada", tone: "warning" },
+} as const;
+---
+
+<BentoCard item={item}>
+  <header class="flex items-center justify-between gap-2">
+    <Title as="h3" title="Progreso de metas" isGradient class="text-sm text-left" />
+    <a
+      href="/admin/goals"
+      class="text-[0.65rem] font-semibold text-amethyst-200/70 hover:text-amethyst-100"
+    >
+      Ver todas
+    </a>
+  </header>
+
+  {
+    goals.length > 0 ? (
+      <ul class="goal-list flex min-h-0 flex-1 flex-col gap-2.5" aria-label="Progreso de metas">
+        {goals.map((goal) => {
+          const percentage = calculatePercentage(
+            goal.currentAmount,
+            goal.targetAmount,
+          );
+          const barPercentage = getBarPercentage(percentage);
+          const percentageLabel = formatPercentage(percentage);
+          const status = statusMap[goal.status];
+          return (
+            <li class="flex flex-col gap-1.5">
+              <div class="flex min-w-0 items-center gap-2">
+                <img
+                  src={goal.imageUrl}
+                  alt=""
+                  width="28"
+                  height="28"
+                  loading="lazy"
+                  decoding="async"
+                  class="h-7 w-7 shrink-0 rounded-md border border-amethyst-400/20 object-cover"
+                />
+                <a
+                  href={`/admin/goals/id/${goal.id}`}
+                  class="min-w-0 flex-1 truncate text-xs font-bold text-amethyst-50 hover:text-amethyst-200"
+                >
+                  {goal.title}
+                </a>
+                <StatusPill label={status.label} tone={status.tone} />
+                <span class="w-9 shrink-0 text-right text-xs font-black text-teal-300">
+                  {percentageLabel}
+                </span>
+              </div>
+
+              <div
+                class="h-1.5 w-full overflow-hidden rounded-full bg-amethyst-950/80"
+                role="progressbar"
+                aria-label={`Progreso de ${goal.title}`}
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow={percentage}
+                aria-valuetext={percentageLabel}
+              >
+                <span
+                  class="block h-full rounded-full bg-linear-to-r from-amethyst-500 to-teal-400"
+                  style={`width:${barPercentage}%`}
+                />
+              </div>
+
+              <div class="flex items-center justify-between gap-2 text-[0.6rem] text-amethyst-100/45">
+                <span>
+                  {formatCurrency(goal.currentAmount)} de {formatCurrency(goal.targetAmount)}
+                </span>
+                <span>{formatCurrency(Math.max(0, goal.targetAmount - goal.currentAmount))} restantes</span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    ) : (
+      <p class="flex flex-1 items-center text-xs text-amethyst-100/50">
+        Todavía no hay metas creadas.
+      </p>
+    )
+  }
+</BentoCard>
+
+<style>
+  .goal-list {
+    overflow-y: auto;
+    padding-right: 0.25rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-amethyst-600) transparent;
+  }
+
+  .goal-list::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .goal-list::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--color-amethyst-600);
+  }
+
+  .goal-list::-webkit-scrollbar-track {
+    background: transparent;
+  }
+</style>

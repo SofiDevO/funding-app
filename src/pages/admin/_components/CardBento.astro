@@ -9,7 +9,10 @@ const { item, class: className, ...rest } = Astro.props as Props;
 ---
 
 <article
-  class={twMerge(`item  item-${item} w-full h-full px-5 py-4 `, `${className}`)}
+  class={twMerge(
+    `item item-${item} flex h-full w-full flex-col gap-3 overflow-hidden px-5 py-4`,
+    className,
+  )}
   {...rest}
 >
   <slot />

@@ -1,7 +1,5 @@
 ---
-const { username, avatar, email } = Astro.props;
-const maskedEmail =
-  email && email.includes("@") ? `*******@${email.split("@")[1]}` : "*******";
+const { username, avatar } = Astro.props;
 ---
 
 <header class="profile-header">
@@ -14,34 +12,13 @@ const maskedEmail =
     />
   </div>
 
-  {
-    username && (
-      <div class="profile-content">
-        <a href="/admin/settings">
-          <p class="avatar-username">{username}</p>
-        </a>
-        <span class="email-row" data-email-container>
-          <span
-            class="avatar-email"
-            data-email-text
-            data-email-full={email}
-            data-email-masked={maskedEmail}
-          >
-            {maskedEmail}
-          </span>
-          <button
-            type="button"
-            class="email-toggle"
-            data-email-toggle
-            aria-pressed="false"
-            aria-label="Mostrar email"
-          >
-            <iconify-icon icon="andrsrxn:eye" width="13" height="13" />
-          </button>
-        </span>
-      </div>
-    )
-  }
+  {username && (
+    <div class="profile-content">
+      <a href="/admin/settings">
+        <p class="avatar-username">{username}</p>
+      </a>
+    </div>
+  )}
 </header>
 
 <script>
@@ -50,12 +27,12 @@ const maskedEmail =
 
 <style>
   .profile-header {
-    --level-color: rgb(7, 255, 152);
+    --level-color: rgba(90, 7, 255, 0.698);
     display: flex;
     align-items: center;
     justify-content: flex-start;
     position: relative;
-    padding: 1rem .3rem 1rem .2rem;
+    padding: 1rem 0.3rem 1rem 0.2rem;
     gap: 1rem;
 
     .avatar-container {
@@ -67,12 +44,13 @@ const maskedEmail =
       min-width: 50px;
       min-height: 50px;
       border-radius: 50%;
-      padding: 0.2rem;
+      padding: 0.1rem;
       position: relative;
-      border: solid 3px var(--level-color);
-
+      border: solid 2px var(--level-color);
+      background: black;
       .avatar-image {
-        object-fit: cover;
+        object-fit: contain;
+        object-position: center center;
         width: 100%;
         height: 100%;
         border-radius: 50%;
@@ -85,7 +63,7 @@ const maskedEmail =
     padding: 0.5rem 1rem;
     background: #8751e9;
     color: white;
-    font-size: .4rem;
+    font-size: 0.4rem;
     transition: opacity 0.4s ease;
     border-radius: 3px;
     min-width: fit-content;
@@ -111,7 +89,7 @@ const maskedEmail =
   }
   .avatar-email {
     color: white;
-    font-size: .8rem;
+    font-size: 0.8rem;
   }
   .email-row {
     display: flex;

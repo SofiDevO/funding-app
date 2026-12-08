@@ -3,6 +3,12 @@
 // data-goal-progress consultando GET /api/goals/:id/progress.
 // ============================================================
 
+import { formatCurrency } from "@/lib/format";
+import {
+  formatPercentage,
+  getBarPercentage,
+} from "@/lib/progress";
+
 const POLL_INTERVAL_MS = 3_000;
 const PROGRESS_SELECTOR = "[data-goal-progress]";
 
@@ -65,21 +71,47 @@ function readTargets(): ProgressTarget[] {
   });
 }
 
-function render(target: ProgressTarget, percentage: number): void {
-  const value = Math.min(100, Math.max(0, percentage));
-  const bar = target.root.querySelector<HTMLProgressElement>(
+function render(
+  target: ProgressTarget,
+  progress: ProgressPayload["progress"],
+): void {
+  const value = Math.min(100, Math.max(0, progress.percentage));
+  const barValue = getBarPercentage(value);
+  const bar = target.root.querySelector<HTMLElement>(
     "[data-progress-value]",
   );
+  const fill = target.root.querySelector<HTMLElement>("[data-progress-fill]");
   const label = target.root.querySelector<HTMLElement>(
     "[data-progress-label]",
   );
 
   // Solo se toca el DOM si el valor cambio: evita transiciones y
   // repintados innecesarios en cada tick.
-  if (bar && bar.value !== value) bar.value = value;
+  if (bar) {
+    bar.setAttribute("aria-valuenow", String(value));
+    bar.setAttribute("aria-valuetext", formatPercentage(value));
+  }
+  if (fill) {
+    fill.style.width = `${barValue}%`;
+  }
 
-  const text = `${Math.round(value)}%`;
+  const text = formatPercentage(value);
   if (label && label.textContent !== text) label.textContent = text;
+
+  // Las cards del home y del detalle muestran montos ademas del porcentaje.
+  const amount = target.root.querySelector<HTMLElement>("[data-progress-amount]");
+  if (amount) {
+    amount.textContent = `${formatCurrency(progress.currentAmount)} de ${formatCurrency(progress.targetAmount)}`;
+  }
+
+  const remaining = target.root.querySelector<HTMLElement>(
+    "[data-progress-remaining]",
+  );
+  if (remaining) {
+    remaining.textContent = `${formatCurrency(
+      Math.max(0, progress.targetAmount - progress.currentAmount),
+    )} restantes`;
+  }
 }
 
 // ============================================================
@@ -114,7 +146,7 @@ async function refreshTarget(
 
     const payload: unknown = await response.json();
     if (isProgressPayload(payload)) {
-      render(target, payload.progress.percentage);
+      render(target, payload.progress);
     }
   } catch {
     // Error de red o abort intencional: se conserva el ultimo valor y se

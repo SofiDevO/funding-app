@@ -1,0 +1,49 @@
+---
+import Title from "@/components/shared/Title.astro";
+import type { TipsSummary } from "@/domain/entities/admin-overview";
+import { formatCurrency } from "@/lib/format";
+import BentoCard from "../CardBento.astro";
+
+interface Props {
+  item: string;
+  tips: TipsSummary;
+}
+
+const { item, tips } = Astro.props as Props;
+const isEmpty = tips.activeTips === 0 && tips.totalOrders === 0;
+---
+
+<BentoCard item={item}>
+  <header class="flex items-center justify-between gap-2">
+    <Title as="h3" title="Tips" isGradient class="text-sm text-left" />
+    <a
+      href="/admin/tips"
+      class="text-[0.65rem] font-semibold text-amethyst-200/70 hover:text-amethyst-100"
+    >
+      Gestionar
+    </a>
+  </header>
+
+  {
+    isEmpty ? (
+      <p class="flex flex-1 items-center text-xs text-amethyst-100/50">
+        Aún no hay tips configurados.
+      </p>
+    ) : (
+      <div class="grid min-h-0 flex-1 grid-cols-2 gap-2">
+        <div class="flex flex-col justify-center rounded-lg border border-amethyst-400/15 bg-amethyst-500/5 px-2.5 py-1.5">
+          <span class="text-lg font-black leading-none text-teal-300">{tips.activeTips}</span>
+          <span class="text-[0.6rem] text-amethyst-100/50">Tips activos</span>
+        </div>
+        <div class="flex flex-col justify-center rounded-lg border border-amethyst-400/15 bg-amethyst-500/5 px-2.5 py-1.5">
+          <span class="text-lg font-black leading-none text-teal-300">{tips.totalOrders}</span>
+          <span class="text-[0.6rem] text-amethyst-100/50">Pedidos</span>
+        </div>
+        <div class="col-span-2 flex items-baseline justify-between gap-2 rounded-lg border border-amethyst-400/15 bg-amethyst-500/5 px-2.5 py-1.5">
+          <span class="text-[0.6rem] text-amethyst-100/50">Recaudado</span>
+          <span class="text-sm font-black text-teal-300">{formatCurrency(tips.revenue)}</span>
+        </div>
+      </div>
+    )
+  }
+</BentoCard>

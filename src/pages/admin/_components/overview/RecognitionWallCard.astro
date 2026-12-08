@@ -1,0 +1,85 @@
+---
+import Title from "@/components/shared/Title.astro";
+import type { RecentMessage } from "@/domain/entities/admin-overview";
+import { formatCurrency, formatDate } from "@/lib/format";
+import BentoCard from "../CardBento.astro";
+import ContributorAvatar from "./ContributorAvatar.astro";
+
+interface Props {
+  item: string;
+  messages: RecentMessage[];
+}
+
+const { item, messages } = Astro.props as Props;
+---
+
+<BentoCard item={item}>
+  <header class="flex items-center justify-between gap-2">
+    <Title as="h3" title="Muro de reconocimiento" isGradient class="text-sm text-left" />
+    <span class="text-[0.6rem] font-semibold text-amethyst-100/40">últimos</span>
+  </header>
+
+  {
+    messages.length > 0 ? (
+      <ul class="message-list flex min-h-0 flex-1 flex-col gap-2" aria-label="Últimos mensajes">
+        {messages.map((entry) => (
+          <li class="flex min-w-0 gap-2">
+            <ContributorAvatar
+              src={entry.profilePicture}
+              name={entry.userName}
+              size="xs"
+              class="mt-0.5"
+            />
+            <div class="flex min-w-0 flex-1 flex-col">
+              <div class="flex min-w-0 items-center gap-1.5">
+                <span class="truncate text-[0.7rem] font-bold text-amethyst-50">
+                  {entry.userName}
+                </span>
+                <span class="shrink-0 text-[0.6rem] font-bold text-teal-300">
+                  {formatCurrency(entry.amount)}
+                </span>
+                <span class="ml-auto shrink-0 text-[0.55rem] text-amethyst-100/35">
+                  {formatDate(entry.createdAt)}
+                </span>
+              </div>
+              <p class="line-clamp-2 text-[0.65rem] leading-snug text-amethyst-100/60">
+                {entry.message}
+              </p>
+              {entry.type === "tip" && entry.productName && (
+                <span class="text-[0.55rem] text-amethyst-300/70">
+                  Regaló {entry.quantity ?? 1}x {entry.productName}
+                </span>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="flex flex-1 items-center text-xs text-amethyst-100/50">
+        Nadie ha dejado un mensaje todavía.
+      </p>
+    )
+  }
+</BentoCard>
+
+<style>
+  .message-list {
+    overflow-y: auto;
+    padding-right: 0.25rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-amethyst-600) transparent;
+  }
+
+  .message-list::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .message-list::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--color-amethyst-600);
+  }
+
+  .message-list::-webkit-scrollbar-track {
+    background: transparent;
+  }
+</style>

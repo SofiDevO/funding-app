@@ -1,58 +1,65 @@
 ---
-import Title from "@/components/shared/Title.astro";
-import BentoCard from "../_components/CardBento.astro";
+import { GetAdminOverview } from "@/application/use-cases/stats/get-admin-overview";
+import { D1StatsRepository } from "@/infrastructure/database/stats.repository";
+import { formatCurrency } from "@/lib/format";
+import GoalProgressCard from "../_components/overview/GoalProgressCard.astro";
+import RecentDonationsCard from "../_components/overview/RecentDonationsCard.astro";
+import RecognitionWallCard from "../_components/overview/RecognitionWallCard.astro";
+import StatCard from "../_components/overview/StatCard.astro";
+import TipsSummaryCard from "../_components/overview/TipsSummaryCard.astro";
+import TopContributorCard from "../_components/overview/TopContributorCard.astro";
 
-const donation = {
-  topDonor: "Miguenlin",
-  amount: 20,
-};
+// /admin is SSR and already has the D1 binding: query the repository directly.
+// A fetch to our own Worker would only add a subrequest.
+const dashboard = await new GetAdminOverview(
+  new D1StatsRepository(Astro.locals.db),
+).execute();
+
+const {
+  topContributor,
+  totalRaised,
+  activeGoals,
+  completedGoals,
+  draftGoals,
+  totalDonations,
+  recentDonations,
+  goalProgress,
+  recentMessages,
+  tips,
+} = dashboard;
 ---
 
-<section class="grid-container">
-  <BentoCard item="1" class="bg-violet-500/30 flex flex-col gap-3">
-    <Title isGradient as="h3" title="Top Donante" class="text-lg text-left" />
-    <div class="flex gap-3 *:text-teal-300 *:font-bold">
-      <span>{donation.topDonor}</span>
-      <span>${donation.amount}</span>
-    </div>
-  </BentoCard>
+<section class="grid-container" aria-label="Resumen del panel">
+  <TopContributorCard item="1" contributor={topContributor} />
 
-  <BentoCard item="2" class="bg-violet-500/30 flex flex-col gap-3">
-    <Title isGradient as="h3" title="Balance" class="text-lg text-left" />
-    <div class="flex gap-3 *:text-teal-300 *:font-bold">
-      <span>$400.00</span>
-    </div>
-  </BentoCard>
+  <StatCard
+    item="2"
+    title="Recaudado"
+    value={formatCurrency(totalRaised)}
+    hint="Neto acreditado a metas"
+    icon="solar:wallet-money-bold"
+  />
 
-  <BentoCard item="3" class="bg-violet-500/30 flex flex-col gap-3">
-    <Title as="h3" title="Metas activas" class="text-lg text-left" isGradient />
-    <div class="flex gap-3 *:text-teal-300 *:font-bold">
-      <span class="text-2xl">3</span>
-    </div>
-  </BentoCard>
+  <StatCard
+    item="3"
+    title="Metas activas"
+    value={String(activeGoals)}
+    hint={`${draftGoals} en borrador`}
+    icon="mage:goals"
+  />
 
-  <BentoCard item="4" class="bg-violet-500/30 flex flex-col gap-3">
-    <Title as="h3" title="Snacks" class="text-lg text-left" isGradient />
-    <div class="flex gap-3 *:text-teal-300 *:font-bold">
-      <span class="text-2xl">3</span>
-    </div>
-  </BentoCard>
+  <StatCard
+    item="4"
+    title="Donaciones"
+    value={String(totalDonations)}
+    hint={`${completedGoals} metas completadas`}
+    icon="solar:heart-bold"
+  />
 
-  <BentoCard item="5">
-    <Title as="h3" title="Top contributor" />
-  </BentoCard>
-
-  <BentoCard item="6">
-    <Title as="h3" title="Top contributor" />
-  </BentoCard>
-
-  <BentoCard item="7">
-    <Title as="h3" title="Top contributor" />
-  </BentoCard>
-
-  <BentoCard item="8">
-    <Title as="h3" title="Top contributor" />
-  </BentoCard>
+  <RecentDonationsCard item="5" donations={recentDonations} />
+  <GoalProgressCard item="6" goals={goalProgress} />
+  <RecognitionWallCard item="7" messages={recentMessages} />
+  <TipsSummaryCard item="8" tips={tips} />
 </section>
 
 <style is:inline>
@@ -78,11 +85,17 @@ const donation = {
       grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       grid-template-rows: auto;
       grid-template-areas: unset;
+      padding: 0;
     }
   }
+
   .item {
+    border: 1px solid rgb(170 104 223 / 16%);
     border-radius: 12px;
     box-shadow: 1px 0px 3px 0px #9e60cf7d;
+    background:
+      radial-gradient(120% 140% at 0% 0%, rgb(170 104 223 / 16%), transparent 55%),
+      rgb(12 9 18 / 78%);
     width: 100%;
   }
 

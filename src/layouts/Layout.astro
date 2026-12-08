@@ -13,6 +13,13 @@ interface Props {
 
 const { title, description, image, showHeader = true } = Astro.props as Props;
 
+// The middleware verifies the auth cookie on every request, so the header can
+// render the right actions on the server (no flicker, no client-side check).
+const user = Astro.locals.user;
+
+// The donor dashboard does not exist yet; /account is its planned route.
+const dashboardHref = user?.role === "admin" ? "/admin" : "/account";
+
 const menuItems = [
   { link: "/about", text: "About" },
   { link: "/contacto", text: "Contacto" },
@@ -51,20 +58,34 @@ const hideFooter = /^\/(admin|login|register|thank-you)(\/|$)/.test(
           </a>
 
           <div class="flex items-center gap-2" slot="actions">
-            <a
-              data-astro-prefetch
-              class="bg-violet-600/30 text-violet-400 px-4 py-1 rounded-sm hover:text-white hover:bg-violet-500 transition-colors"
-              href="/login"
-            >
-              login
-            </a>
-            <a
-              data-astro-prefetch
-              class="bg-violet-800 text-white px-4 py-1 rounded-sm hover:bg-violet-600 transition-colors shadow-2xl shadow-violet-500"
-              href="/register"
-            >
-              register
-            </a>
+            {
+              user ? (
+                <a
+                  data-astro-prefetch
+                  class="bg-violet-800 text-white px-4 py-1 rounded-sm hover:bg-violet-600 transition-colors shadow-2xl shadow-violet-500"
+                  href={dashboardHref}
+                >
+                  dashboard
+                </a>
+              ) : (
+                <>
+                  <a
+                    data-astro-prefetch
+                    class="bg-violet-600/30 text-violet-400 px-4 py-1 rounded-sm hover:text-white hover:bg-violet-500 transition-colors"
+                    href="/login"
+                  >
+                    login
+                  </a>
+                  <a
+                    data-astro-prefetch
+                    class="bg-violet-800 text-white px-4 py-1 rounded-sm hover:bg-violet-600 transition-colors shadow-2xl shadow-violet-500"
+                    href="/register"
+                  >
+                    register
+                  </a>
+                </>
+              )
+            }
           </div>
         </Header>
       )}

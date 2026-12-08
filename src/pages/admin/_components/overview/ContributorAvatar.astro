@@ -1,0 +1,50 @@
+---
+import { twMerge } from "tailwind-merge";
+
+interface Props {
+  src: string | null;
+  name: string;
+  size?: "xs" | "sm" | "md";
+  class?: string;
+}
+
+const { src, name, size = "sm", class: className } = Astro.props as Props;
+
+const sizes = {
+  xs: "h-6 w-6 text-[0.55rem]",
+  sm: "h-8 w-8 text-[0.65rem]",
+  md: "h-10 w-10 text-xs",
+} as const;
+
+// Fallback when the donor has no picture: initials, never a broken image.
+const initials = name
+  .trim()
+  .split(/\s+/)
+  .slice(0, 2)
+  .map((part) => part[0]?.toUpperCase() ?? "")
+  .join("");
+
+const classes = twMerge(
+  "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-amethyst-400/30 bg-amethyst-500/20 font-black text-amethyst-100",
+  sizes[size],
+  className,
+);
+---
+
+{
+  src ? (
+    <img
+      src={src}
+      alt=""
+      width="40"
+      height="40"
+      loading="lazy"
+      decoding="async"
+      class={classes}
+    />
+  ) : (
+    <span class={classes} aria-hidden="true">
+      {initials || "?"}
+    </span>
+  )
+}

@@ -1,0 +1,97 @@
+---
+import Title from "@/components/shared/Title.astro";
+import type { RecentDonation } from "@/domain/entities/admin-overview";
+import { formatCurrency, formatDate } from "@/lib/format";
+import BentoCard from "../CardBento.astro";
+import ContributorAvatar from "./ContributorAvatar.astro";
+import StatusPill from "./StatusPill.astro";
+
+interface Props {
+  item: string;
+  donations: RecentDonation[];
+}
+
+const { item, donations } = Astro.props as Props;
+
+const statusMap = {
+  completed: { label: "Completada", tone: "success" },
+  pending: { label: "Pendiente", tone: "warning" },
+  failed: { label: "Fallida", tone: "danger" },
+} as const;
+---
+
+<BentoCard item={item}>
+  <header class="flex items-center justify-between gap-2">
+    <Title as="h3" title="Donaciones recientes" isGradient class="text-sm text-left" />
+    <span class="rounded-full border border-amethyst-400/20 bg-amethyst-500/10 px-2 py-0.5 text-[0.65rem] font-bold text-amethyst-100/70">
+      {donations.length}
+    </span>
+  </header>
+
+  {
+    donations.length > 0 ? (
+      <ul class="donation-list flex min-h-0 flex-1 flex-col gap-1" aria-label="Últimas donaciones">
+        {donations.map((donation) => {
+          const status = statusMap[donation.status];
+          return (
+            <li class="flex items-center gap-2.5 rounded-lg px-1.5 py-1 transition-colors hover:bg-amethyst-500/10">
+              <ContributorAvatar
+                src={donation.profilePicture}
+                name={donation.userName}
+                size="sm"
+              />
+              <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                <div class="flex min-w-0 items-center gap-1.5">
+                  <span class="truncate text-xs font-bold text-amethyst-50">
+                    {donation.userName}
+                  </span>
+                  <StatusPill label={status.label} tone={status.tone} />
+                </div>
+                <a
+                  href={`/admin/goals/id/${donation.goalId}`}
+                  class="truncate text-[0.65rem] text-amethyst-100/45 hover:text-amethyst-200"
+                >
+                  {donation.goalTitle}
+                </a>
+              </div>
+              <div class="flex shrink-0 flex-col items-end">
+                <span class="text-xs font-bold text-teal-300">
+                  {formatCurrency(donation.amount)}
+                </span>
+                <span class="text-[0.6rem] text-amethyst-100/40">
+                  {formatDate(donation.createdAt)}
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    ) : (
+      <p class="flex flex-1 items-center text-xs text-amethyst-100/50">
+        Todavía no hay donaciones registradas.
+      </p>
+    )
+  }
+</BentoCard>
+
+<style>
+  .donation-list {
+    overflow-y: auto;
+    padding-right: 0.25rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-amethyst-600) transparent;
+  }
+
+  .donation-list::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .donation-list::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--color-amethyst-600);
+  }
+
+  .donation-list::-webkit-scrollbar-track {
+    background: transparent;
+  }
+</style>

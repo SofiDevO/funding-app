@@ -1,15 +1,17 @@
 ---
 import Title  from "@/components/shared/Title.astro";
 import ProgressBar from "@/components/goals/ProgressBar.astro";
+import type { Goal } from "@/domain/entities/goal";
 
 interface Props {
   id: string;
   currentAmount: number;
   targetAmount: number;
   suggestedAmounts: number[];
+  status?: Goal["status"];
 }
 
-const { id, currentAmount, targetAmount, suggestedAmounts } =
+const { id, currentAmount, targetAmount, suggestedAmounts, status } =
   Astro.props as Props;
 ---
 
@@ -28,6 +30,8 @@ const { id, currentAmount, targetAmount, suggestedAmounts } =
       currentAmount={currentAmount}
       targetAmount={targetAmount}
       size="md"
+      status={status}
+      showAmounts
     />
   </div>
 

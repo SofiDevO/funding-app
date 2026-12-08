@@ -1,0 +1,48 @@
+---
+import Title from "@/components/shared/Title.astro";
+import type { TopContributor } from "@/domain/entities/top-contributor";
+import { formatCurrency } from "@/lib/format";
+import BentoCard from "../CardBento.astro";
+import ContributorAvatar from "./ContributorAvatar.astro";
+
+interface Props {
+  item: string;
+  contributor: TopContributor | null;
+}
+
+const { item, contributor } = Astro.props as Props;
+---
+
+<BentoCard item={item} class="justify-between gap-2">
+  <div class="flex items-center justify-between gap-2">
+    <Title as="h3" title="Top contributor" isGradient class="text-sm text-left" />
+    <span class="text-[0.6rem] font-semibold text-amethyst-100/40">bruto</span>
+  </div>
+
+  {
+    contributor ? (
+      <div class="flex min-w-0 items-center gap-2">
+        <ContributorAvatar
+          src={contributor.profilePicture}
+          name={contributor.userName}
+          size="sm"
+        />
+        <div class="flex min-w-0 flex-col">
+          <span class="truncate text-sm font-bold text-amethyst-50">
+            {contributor.userName}
+          </span>
+          <span class="truncate text-xs font-bold text-teal-300">
+            {formatCurrency(contributor.total)}
+            <span class="font-medium text-amethyst-100/50">
+              · {contributor.donationCount} don.
+            </span>
+          </span>
+        </div>
+      </div>
+    ) : (
+      <p class="text-xs leading-snug text-amethyst-100/50">
+        Todavía no hay donaciones completadas.
+      </p>
+    )
+  }
+</BentoCard>

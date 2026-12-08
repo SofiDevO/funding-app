@@ -1,0 +1,31 @@
+---
+import { twMerge } from "tailwind-merge";
+
+type Tone = "success" | "warning" | "danger" | "neutral" | "info";
+
+interface Props {
+  label: string;
+  tone?: Tone;
+  class?: string;
+}
+
+const { label, tone = "neutral", class: className } = Astro.props as Props;
+
+const tones: Record<Tone, string> = {
+  success: "border-teal-400/30 bg-teal-400/10 text-teal-300",
+  warning: "border-amber-400/30 bg-amber-400/10 text-amber-300",
+  danger: "border-rose-400/30 bg-rose-400/10 text-rose-300",
+  neutral: "border-amethyst-300/20 bg-amethyst-300/10 text-amethyst-100/70",
+  info: "border-sky-400/30 bg-sky-400/10 text-sky-300",
+};
+---
+
+<span
+  class={twMerge(
+    "inline-flex items-center whitespace-nowrap rounded-full border px-1.5 py-px text-[0.6rem] font-bold leading-4",
+    tones[tone],
+    className,
+  )}
+>
+  {label}
+</span>

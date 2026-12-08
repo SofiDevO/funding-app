@@ -1,5 +1,6 @@
 ---
 import { SUGGESTED_AMOUNTS } from "@/consts";
+import type { Goal } from "@/domain/entities/goal";
 
 interface Props {
   id: string;
@@ -8,9 +9,10 @@ interface Props {
   targetAmount: number;
   currentAmount: number;
   image: string;
+  status?: Goal["status"];
 }
 
-const { id, title, excerpt, targetAmount, currentAmount, image, ...rest } =
+const { id, title, excerpt, targetAmount, currentAmount, image, status, ...rest } =
   Astro.props;
 const suggestedAmounts = SUGGESTED_AMOUNTS;
 import Title from "@/components/shared/Title.astro";
@@ -22,7 +24,7 @@ import thumbnail from "@image/goal.png";
 
 <article
   {...rest}
-  class="flex flex-col rounded-xl bg-amethyst-100 w-full h-full p-3"
+  class="flex flex-col rounded-xl bg-violet-900/40 w-full h-full p-3 *:text-white"
 >
   <div class="flex flex-col md:flex-row items-center gap-10 w-full">
     <div
@@ -38,12 +40,13 @@ import thumbnail from "@image/goal.png";
     <div class="flex flex-col items-start gap-2">
       <Title
         as="h3"
+        isGradient
         title={title}
         class="font-bold text-2xl text-left"
         transition:name={`goal-title-${id}`}
       />
 
-      <p class="text-gray-600" transition:name={`goal-description-${id}`}>
+      <p class="text-gray-300" transition:name={`goal-description-${id}`}>
         {excerpt}
       </p>
       <div class="flex flex-col">
@@ -51,6 +54,8 @@ import thumbnail from "@image/goal.png";
           goalId={id}
           currentAmount={currentAmount}
           targetAmount={targetAmount}
+          status={status}
+          showAmounts
         />
       </div>
       <form
@@ -70,7 +75,7 @@ import thumbnail from "@image/goal.png";
             <button
               type="button"
               data-amount={amount}
-              class="bg-amethyst-500 text-white px-3 py-1 rounded-md hover:bg-amethyst-800 transition-colors cursor-pointer"
+              class="bg-amethyst-600 text-white px-3 py-1 rounded-md hover:bg-amethyst-800 transition-colors cursor-pointer"
             >
               ${amount} MXN
             </button>
@@ -87,13 +92,13 @@ import thumbnail from "@image/goal.png";
           />
         </div>
 
-        <label class="flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
+        <label class="flex items-center gap-2 text-xs text-gray-400 cursor-pointer">
           <input
             checked
             type="checkbox"
             name="coverFees"
             data-cover-fees
-            class="accent-amethyst-500 cursor-pointer"
+            class="accent-amethyst-300 cursor-pointer"
           />
           Cubrir comisión de Stripe (MXN)
           <span data-fee class="font-bold text-amethyst-500"></span>

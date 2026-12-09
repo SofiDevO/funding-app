@@ -17,10 +17,10 @@ const comments = await new D1StatsRepository(Astro.locals.db).findRecentMessages
 const tierColors = ["#00c950", "#ffb900", "#ff8904", "#ff6467"];
 
 function getTierColors(quantity: number): string {
-  if (quantity > 50) return tierColors[3];
-  if (quantity > 20) return tierColors[2];
-  if (quantity > 8) return tierColors[1];
-  if (quantity >= 1) return tierColors[0];
+  if (quantity > 500) return tierColors[3];
+  if (quantity > 100) return tierColors[2];
+  if (quantity > 50) return tierColors[1];
+  if (quantity >= 10) return tierColors[0];
   return "#ffffff";
 }
 ---
@@ -33,7 +33,7 @@ function getTierColors(quantity: number): string {
       transition:name="donor-card"
     >
       {comments.length > 0 ? (
-        <CommentCard {comments} />
+        <CommentCard {comments} {getTierColors}/>
       ) : (
         <p class="max-w-sm rounded-2xl border border-white/10 bg-[#100d19]/80 p-5 text-sm text-amethyst-100/55">
           Todavía no hay mensajes de metas o snacks.

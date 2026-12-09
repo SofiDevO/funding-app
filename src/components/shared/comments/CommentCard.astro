@@ -5,13 +5,19 @@ import { formatCurrency } from "@/lib/format";
 
 interface Props {
   comments: RecentMessage[];
+  getTierColors: (quantity: number) => string;
 }
 
-const { comments } = Astro.props as Props;
+const { comments, getTierColors } = Astro.props as Props;
 ---
 
 {comments.map((comment) => (
-  <article class="comment-card flex flex-col gap-4 rounded-2xl border border-white/10 bg-[linear-gradient(120deg,rgba(85,45,119,.30),rgba(16,13,25,.92))] p-4 transition-colors">
+  <article
+    class="comment-card flex flex-col gap-4 rounded-2xl border border-white/10 p-4 transition-colors"
+    style={`background:linear-gradient(90deg, rgba(16, 13, 25, 0.80), color-mix(in srgb, ${getTierColors(comment.amount)} 20%, rgba(16, 13, 25, 0.85))); border: .5px solid ${getTierColors(comment.amount)}
+
+`}
+  >
     <div class="flex items-center justify-between gap-3">
       <div class="flex min-w-0 items-center gap-2">
         <div class="h-8 w-8 shrink-0 overflow-hidden rounded-full shadow-md">
@@ -41,11 +47,25 @@ const { comments } = Astro.props as Props;
         >
           {comment.type}
         </span>
-        <span class="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold tabular-nums text-white">
+        <span
+          class="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold tabular-nums"
+          style={`color: ${getTierColors(comment.amount)}`}
+        >
           {formatCurrency(comment.amount)}
         </span>
       </div>
     </div>
-    <p class="text-pretty text-sm italic text-white">{comment.message}</p>
+    <p class="comment-content text-pretty text-sm italic text-white text-ellipsis">
+      {comment.message}
+    </p>
   </article>
 ))}
+
+<style>
+  .comment-content {
+    white-space: nowrap;
+    width: 230px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>

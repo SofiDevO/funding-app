@@ -70,8 +70,8 @@ export class D1StatsRepository implements StatsRepository {
   // DI por constructor: new D1StatsRepository(c.get("db"))
   constructor(private readonly db: D1Database) {}
 
-  async findTopContributor(): Promise<TopContributor | null> {
-    const row = await executeSingle<TopContributorRow>(
+  async findTopDonors(limit: number): Promise<TopContributor[]> {
+    const rows = await executeQuery<TopContributorRow>(
       this.db,
       `
         WITH completed AS (
@@ -119,20 +119,24 @@ export class D1StatsRepository implements StatsRepository {
         JOIN latest l ON l.donor_key = t.donor_key
         LEFT JOIN users u ON u.id = l.donor_id
         ORDER BY t.total DESC, t.donation_count DESC, t.last_donation_at ASC
-        LIMIT 1
+        LIMIT ?
       `,
-    )
+      [limit],
+    );
 
-    // Sin donaciones completadas no hay top: es un estado valido.
-    if (!row) return null
-
-    return {
+    return rows.map((row) => ({
       userName: row.user_name,
       profilePicture: row.profile_picture,
       total: row.total,
       donationCount: row.donation_count,
       lastDonationAt: row.last_donation_at,
-    }
+    }));
+  }
+
+  async findTopContributor(): Promise<TopContributor | null> {
+    const [top] = await this.findTopDonors(1);
+    // Sin donaciones completadas no hay top: es un estado valido.
+    return top ?? null;
   }
 
   async findOverview(): Promise<AdminOverview> {

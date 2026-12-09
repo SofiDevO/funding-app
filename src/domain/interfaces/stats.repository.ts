@@ -15,6 +15,7 @@ import type { TopContributor } from "../entities/top-contributor";
  */
 export interface StatsRepository {
   findTopContributor(): Promise<TopContributor | null>;
+  findTopDonors(limit: number): Promise<TopContributor[]>;
   findOverview(): Promise<AdminOverview>;
   findRecentDonations(limit: number): Promise<RecentDonation[]>;
   findGoalProgress(limit: number): Promise<GoalProgressSummary[]>;

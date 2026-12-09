@@ -30,7 +30,7 @@ const { donors, getTierColors } = Astro.props as Props;
         Quienes sostienen el canal con sus aportes.
       </p>
     </div>
-    <span class="donor-table__badge">{donors.length} donantes</span>
+    <span class="donor-table__badge">{donors.length} {donors.length === 1 ? "donante" : "donantes"}</span>
   </header>
 
   <div

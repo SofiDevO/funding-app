@@ -1,19 +1,12 @@
 ---
 import Layout from "@/layouts/Layout.astro";
-import topDonors from "@/data/top-donors.json";
 import CommentCard from "@/components/shared/comments/CommentCard.astro";
 import TopDonorTable from "./admin/_components/top-donor/TopDonorTable.astro";
 import { D1StatsRepository } from "@/infrastructure/database/stats.repository";
 
-interface TopDonor {
-  userName: string;
-  profilePicture: string | null;
-  total: number;
-  donationCount: number;
-  lastDonationAt: string;
-}
-const donors = topDonors as TopDonor[];
-const comments = await new D1StatsRepository(Astro.locals.db).findRecentMessages(50);
+const stats = new D1StatsRepository(Astro.locals.db);
+const donors = await stats.findTopDonors(50);
+const comments = await stats.findRecentMessages(50);
 const tierColors = ["#00c950", "#ffb900", "#ff8904", "#ff6467"];
 
 function getTierColors(quantity: number): string {

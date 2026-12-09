@@ -10,6 +10,7 @@ import { env } from "cloudflare:workers";
 
 import type { AppEnv } from "@/types/env";
 import { D1DonationRepository } from "@/infrastructure/database/donation.repository";
+import { D1TipOrderRepository } from "@/infrastructure/database/tip-order.repository";
 import { StripeProvider } from "@/infrastructure/payments/stripe-provider";
 import { UnauthorizedError } from "../errors/http-error";
 
@@ -41,6 +42,11 @@ webhooks.post("/stripe", async (c) => {
   if (!verification.order) return c.json({ received: true });
 
   const order = verification.order;
+
+  if (order.kind === "tip") {
+    await new D1TipOrderRepository(c.get("db")).recordStripeResult(order);
+    return c.json({ received: true, type: "tip", status: order.status });
+  }
 
   // Acredita el neto intencional (`intendedAmount`) o el bruto cuando el
   // donante no cubrio las comisiones. `amount` guarda lo realmente cobrado.

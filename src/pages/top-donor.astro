@@ -1,10 +1,9 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import topDonors from "@/data/top-donors.json";
-import donorMessages from "@/data/messages.json";
-
 import CommentCard from "@/components/shared/comments/CommentCard.astro";
 import TopDonorTable from "./admin/_components/top-donor/TopDonorTable.astro";
+import { D1StatsRepository } from "@/infrastructure/database/stats.repository";
 
 interface TopDonor {
   userName: string;
@@ -13,16 +12,8 @@ interface TopDonor {
   donationCount: number;
   lastDonationAt: string;
 }
-interface donorMessages {
-  userName: string;
-  profilePicture: string | null;
-  message: string;
-  amount: number;
-  createdAt: string;
-}
-
 const donors = topDonors as TopDonor[];
-const comments = donorMessages as donorMessages[];
+const comments = await new D1StatsRepository(Astro.locals.db).findRecentMessages(50);
 const tierColors = ["#00c950", "#ffb900", "#ff8904", "#ff6467"];
 
 function getTierColors(quantity: number): string {
@@ -41,7 +32,13 @@ function getTierColors(quantity: number): string {
       class="comment-strip flex flex-col p-2 gap-4 h-full max-h-137 overflow-auto scrollbar-none"
       transition:name="donor-card"
     >
-      <CommentCard comments={comments} {getTierColors} />
+      {comments.length > 0 ? (
+        <CommentCard {comments} />
+      ) : (
+        <p class="max-w-sm rounded-2xl border border-white/10 bg-[#100d19]/80 p-5 text-sm text-amethyst-100/55">
+          Todavía no hay mensajes de metas o snacks.
+        </p>
+      )}
     </section>
   </main>
 </Layout>

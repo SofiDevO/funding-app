@@ -35,6 +35,16 @@ const { item, messages } = Astro.props as Props;
                 <span class="truncate text-[0.7rem] font-bold text-amethyst-50">
                   {entry.userName}
                 </span>
+                <span
+                  class:list={[
+                    "shrink-0 rounded-full border px-1.5 py-0.5 text-[0.5rem] font-bold lowercase",
+                    entry.type === "tip"
+                      ? "border-fuchsia-300/25 bg-fuchsia-300/10 text-fuchsia-200"
+                      : "border-teal-300/25 bg-teal-300/10 text-teal-200",
+                  ]}
+                >
+                  {entry.type}
+                </span>
                 <span class="shrink-0 text-[0.6rem] font-bold text-teal-300">
                   {formatCurrency(entry.amount)}
                 </span>
@@ -45,11 +55,6 @@ const { item, messages } = Astro.props as Props;
               <p class="line-clamp-2 text-[0.65rem] leading-snug text-amethyst-100/60">
                 {entry.message}
               </p>
-              {entry.type === "tip" && entry.productName && (
-                <span class="text-[0.55rem] text-amethyst-300/70">
-                  Regaló {entry.quantity ?? 1}x {entry.productName}
-                </span>
-              )}
             </div>
           </li>
         ))}

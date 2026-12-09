@@ -4,18 +4,24 @@ import { GetThankYou } from "@/application/use-cases/donations/get-thank-you";
 import { GetGoalById } from "@/application/use-cases/goals/get-by-id";
 import { D1DonationRepository } from "@/infrastructure/database/donation.repository";
 import { D1GoalRepository } from "@/infrastructure/database/goal.repository";
+import { D1TipOrderRepository } from "@/infrastructure/database/tip-order.repository";
 import Layout from "@/layouts/Layout.astro";
 import Title from "@/components/shared/Title.astro";
 import ProgressBar from "@/components/goals/ProgressBar.astro";
 import { formatCurrency } from "@/lib/format";
+import ThankYouMessage from "@/components/shared/ThankYouMessage.astro";
 
 const sessionId = Astro.url.searchParams.get("session_id") ?? "";
+const checkoutType = Astro.url.searchParams.get("type") === "tip" ? "tip" : "donation";
 
-const result = sessionId
+const result = sessionId && checkoutType === "donation"
   ? await new GetThankYou(
       new D1DonationRepository(Astro.locals.db),
       new D1GoalRepository(Astro.locals.db),
     ).execute({ sessionId })
+  : null;
+const tipOrder = sessionId && checkoutType === "tip"
+  ? await new D1TipOrderRepository(Astro.locals.db).findByPaymentId(sessionId)
   : null;
 
 const donation = result?.donation ?? null;
@@ -29,89 +35,120 @@ export const prerender = false;
 
 <Layout showHeader={false}>
   <Confetti/>
-  <main data-session-id={sessionId} data-type="donation">
-    {donation && goal ? (
-      <section class="w-full max-w-150 flex flex-col gap-4 mx-auto justify-center items-center h-full min-h-screen px-4">
+  <main data-session-id={sessionId} data-type={checkoutType}>
+    {tipOrder?.status === "completed" ? (
+      <section class="mx-auto flex min-h-screen w-full max-w-150 flex-col items-center justify-center gap-4 px-4 py-10 text-center">
         <Title
-          class="text-6xl font-bold text-center"
-          title="Gracias por tu donacion"
+          class="text-4xl font-bold sm:text-5xl"
+          title="¡Gracias por invitarme!"
           isGradient
         />
-        <p class="text-teal-300 font-bold">
-          Has donado {formatCurrency(donation.amount)} a "{goal.title}"
+        <img
+          src={tipOrder.productImage}
+          alt=""
+          class="h-24 w-24 rounded-2xl border border-amethyst-300/20 bg-amethyst-500/10 object-contain p-2"
+          width="96"
+          height="96"
+        />
+        <div class="flex flex-col gap-1">
+          <p class="text-lg font-semibold text-white">{tipOrder.productName}</p>
+          {tipOrder.quantity > 1 && (
+            <p class="text-sm text-amethyst-100/70">{tipOrder.quantity} para compartir</p>
+          )}
+        </div>
+        <ThankYouMessage type="tip" message={tipOrder.message} />
+        <a
+          class="mt-1 rounded-lg border border-amethyst-300/30 px-5 py-3 font-semibold text-amethyst-100 transition hover:border-amethyst-200/60 hover:bg-amethyst-500/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300"
+          href={Astro.locals.user?.role === "donor" ? "/dashboard/snacks" : "/#tips"}
+        >
+          {Astro.locals.user?.role === "donor" ? "Ver mis snacks" : "Volver al inicio"}
+        </a>
+      </section>
+    ) : tipOrder?.status === "failed" ? (
+      <section class="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+        <Title class="text-4xl font-bold" title="No se completó el pago" isGradient />
+        <p class="max-w-lg text-amethyst-100/65">Stripe no confirmó este pedido. Puedes volver al carrusel e intentarlo de nuevo.</p>
+        <a class="text-teal-300 underline" href="/#tips">Volver al carrusel</a>
+      </section>
+    ) : donation && goal ? (
+      <section class="mx-auto flex min-h-screen w-full max-w-3xl flex-col justify-center gap-6 px-4 py-12">
+        <header class="flex flex-col items-center gap-3 text-center">
+        <Title
+          as="h1"
+          class="text-balance text-4xl font-bold sm:text-5xl"
+          title="¡Gracias por tu donación!"
+          isGradient
+        />
+        <p class="max-w-xl text-base leading-7 text-white/75">
+          Tu apoyo impulsa una meta que importa.
         </p>
-        <div class="flex flex-col items-start gap-1 justify-start w-full mb-3 px-2">
+        </header>
+
+        <article
+          aria-labelledby="donation-goal-title"
+          class="flex flex-col gap-6 rounded-3xl border border-white/10 bg-[linear-gradient(140deg,rgba(85,45,119,.3),rgba(16,13,25,.88))] p-5 shadow-2xl shadow-black/20 backdrop-blur-sm sm:p-7"
+        >
+          <header class="flex items-center gap-4 sm:gap-5">
+            <img
+              src={goal.imageUrl || "/image/goal.png"}
+              alt={`Portada de ${goal.title}`}
+              class="h-20 w-20 shrink-0 rounded-2xl border border-white/10 object-cover sm:h-24 sm:w-24"
+              width="96"
+              height="96"
+            />
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <p class="text-sm font-semibold text-amethyst-200/80">Meta que apoyaste</p>
+              <h2 id="donation-goal-title" class="text-xl font-bold leading-snug text-white sm:text-2xl">
+                {goal.title}
+              </h2>
+              <p class="text-sm leading-6 text-white/75">
+                Tu aporte de <strong class="font-bold text-teal-300">{formatCurrency(donation.amount)}</strong> ya forma parte de esta meta.
+              </p>
+            </div>
+          </header>
+
           <ProgressBar
             goalId={goal.id}
             currentAmount={goal.currentAmount ?? 0}
             targetAmount={goal.targetAmount}
             size="md"
+            showAmounts
           />
-        </div>
-        {goal.rewards !== undefined && goal.rewards.length > 0 && (
-          <>
-            <Title
-              title="Estas son tus recompenzas: "
-              isGradient
-              as="h3"
-              class="mb-3 text-sm text-left"
-            />
-            <ul>
-              {goal.rewards.map((reward) => (
-                <li>{reward}</li>
-              ))}
-            </ul>
-          </>
-        )}
-        <div class="flex items-star flex-col w-full">
-          <Title
-            title={donation.message ? "Tu mensaje" : "Deja tu mensaje"}
-            isGradient
-            as="h2"
-            class="mb-3 text-left"
-          />
-          {donation.message ? (
-            <div data-thank-you-done class="flex flex-col gap-2">
-              <p class="text-teal-500 text-sm">Tu mensaje ya fue enviado. Solo se permite un mensaje por donacion.</p>
-              <p class="rounded bg-amethyst-200/10 p-3">{donation.message}</p>
-              <a class="text-amethyst-400 underline" href="/">Volver al inicio</a>
-            </div>
-          ) : (
-            <form data-thank-you-form class="flex w-full flex-col gap-3">
-              <textarea
-                class="w-full p-2 border-none rounded bg-amethyst-200 text-black"
-                name="message"
-                data-thank-you-message
-                maxlength="500"
-                placeholder="Deja un mensaje para el muro de reconocimiento"
-                required
-              ></textarea>
-              <p data-thank-you-error hidden class="text-red-400 text-sm">
-                No se pudo enviar el mensaje. Intenta de nuevo.
-              </p>
-              <p data-thank-you-status hidden class="text-teal-500 text-sm">
-                Mensaje enviado. Gracias por tu apoyo.
-              </p>
-              <button
-                data-thank-you-submit
-                class="bg-amethyst-500 text-white py-2 px-4 rounded hover:bg-amethyst-600 disabled:opacity-60"
-                type="submit"
-              >
-                Enviar mensaje
-              </button>
-            </form>
+
+          {goal.rewards !== undefined && goal.rewards.length > 0 && (
+            <section class="border-t border-white/10 pt-5" aria-labelledby="goal-rewards-title">
+              <h3 id="goal-rewards-title" class="mb-3 text-base font-bold text-amethyst-100">
+                Recompensas de esta meta
+              </h3>
+              <ul class="grid gap-2 sm:grid-cols-2">
+                {goal.rewards.map((reward) => (
+                  <li class="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.045] px-3 py-3 text-sm leading-6 text-white/90">
+                    <span aria-hidden="true" class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-300/15 text-xs font-bold text-teal-200">
+                      ✦
+                    </span>
+                    <span>{reward}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
-        </div>
+        </article>
+
+        <ThankYouMessage type="donation" message={donation.message} />
       </section>
     ) : (
       <section
         data-thank-you-pending
         class="flex flex-col gap-4 items-center justify-center h-full min-h-screen"
       >
-        <Title as="h1" title="Gracias por tu donacion" isGradient />
+        <Title
+          as="h1"
+          title={checkoutType === "tip" ? "Confirmando tu pedido" : "Gracias por tu donacion"}
+          isGradient
+        />
 
         <div class="flex items-center gap-2 justify-center text-teal-500">
-          <p>Estamos confirmando tu donacion...</p>
+          <p>{checkoutType === "tip" ? "Estamos confirmando tu pedido…" : "Estamos confirmando tu donacion..."}</p>
           <img
             src="/image/resources/loadcat.gif"
             alt=""
@@ -199,16 +236,21 @@ export const prerender = false;
       return;
     }
 
-    const { sessionId } = getParams();
+    const { sessionId, type } = getParams();
     if (submitBtn) submitBtn.disabled = true;
 
     const res = await fetch("/api/thank-you/message", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session_id: sessionId, message }),
+      body: JSON.stringify({ session_id: sessionId, message, type }),
     });
 
     if (res.ok) {
+      // A tip keeps the receipt visible so the saved message is shown inline.
+      if (type === "tip") {
+        window.location.reload();
+        return;
+      }
       if (statusEl) statusEl.hidden = false;
       if (textarea) textarea.value = "";
       // Una donacion acepta un solo mensaje: volvemos al inicio para evitar reenvios.

@@ -1,5 +1,5 @@
 /**
- * Payment gateway contract for the donations flow.
+ * Payment gateway contract for one-time payments.
  *
  * The domain only knows that a checkout can be created and that a webhook can
  * be verified. Everything Stripe-specific (REST paths, signature format,
@@ -44,8 +44,25 @@ export interface PaymentProvider {
   ): Promise<WebhookVerification>;
 }
 
-/** A checkout confirmed as paid and ready to be persisted. */
-export interface VerifiedOrder {
+/** Stripe Checkout contract for a fixed-price Tip purchase. */
+export interface TipCheckoutProvider {
+  createTipCheckout(params: {
+    orderId: string;
+    tipId: string;
+    title: string;
+    productName: string;
+    quantity: number;
+    unitAmountMinor: number;
+    userName: string;
+    userEmail: string;
+    donorId?: string;
+    origin: string;
+  }): Promise<{ sessionId: string; url: string }>;
+}
+
+/** A Checkout event verified by Stripe and ready to persist. */
+export interface VerifiedDonationOrder {
+  kind: "donation";
   /** Goal UUID sent in the checkout metadata. */
   goalId: string;
   /** Authenticated donor id from signed Checkout metadata; null for guests. */
@@ -61,6 +78,22 @@ export interface VerifiedOrder {
   /** Provider payment identifier (Stripe Checkout Session id). */
   paymentId: string;
 }
+
+/** Paid or failed Stripe Checkout order for a fixed-price Tip. */
+export interface VerifiedTipOrder {
+  kind: "tip";
+  status: "completed" | "failed";
+  orderId: string;
+  tipId: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+  userName: string;
+  userEmail: string;
+  paymentId: string;
+}
+
+export type VerifiedOrder = VerifiedDonationOrder | VerifiedTipOrder;
 
 /** Result of verifying a webhook request. */
 export interface WebhookVerification {

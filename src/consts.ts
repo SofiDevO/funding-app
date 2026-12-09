@@ -7,6 +7,7 @@ export const SITE_DESCRIPTION = 'Desarrollo web';
 export const MIN_DONATION_AMOUNT_MXN = 10;
 export const MIN_TIP_PRICE_MXN = 10;
 export const MAX_TIP_PRICE_MXN = 19_980;
+export const MAX_TIP_ORDER_QUANTITY = 20;
 
 // Montos sugeridos definidos en pesos mexicanos.
 export const SUGGESTED_AMOUNTS = [40, 200, 400];

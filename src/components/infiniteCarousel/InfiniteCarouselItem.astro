@@ -34,7 +34,7 @@ const { as: Tag = "article", class: className, ...rest } = Astro.props;
     align-items: center;
     width: var(--item-size);
     height: var(--item-size);
-    padding: 1rem;
+    padding: var(--carousel-item-padding, 1rem);
     border-radius: 10px;
     cursor: pointer;
     transition: background-color 0.2s ease-in-out;

@@ -57,11 +57,12 @@ export interface GoalProgressSummary {
 
 /** Entry of the unified recognition wall (donations + tips). */
 export interface RecentMessage {
+  id: string;
   userName: string;
   profilePicture: string | null;
   message: string;
   amount: number;
-  type: "donation" | "tip";
+  type: "goal" | "tip";
   productName: string | null;
   quantity: number | null;
   createdAt: string;

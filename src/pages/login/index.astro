@@ -14,9 +14,15 @@ import Title from "@/components/shared/Title.astro";
         title="Iniciar sesión"
         isGradient={true}
       />
-      <p data-login-error hidden class="text-red-500 text-xs mt-3"></p>
+      <p
+        data-login-error
+        hidden
+        role="alert"
+        class="text-red-500 text-xs mt-3"
+      ></p>
       <Form
         data-login-form
+        method="post"
         transition:animate={"slide"}
         transition:name="form-register"
         action="/api/auth/login"
@@ -42,32 +48,9 @@ import Title from "@/components/shared/Title.astro";
   </main>
 </Layout>
 
-<script is:inline>
-  const form = document.querySelector("[data-login-form]");
-  const errorEl = document.querySelector("[data-login-error]");
+<script>
+  import { mountAuthForms } from "@/pages/auth-forms";
 
-  form?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (errorEl) errorEl.hidden = true;
-    const data = new FormData(form);
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "same-origin",
-      body: JSON.stringify({
-        identifier: String(data.get("username") ?? ""),
-        password: String(data.get("password") ?? ""),
-      }),
-    });
-
-    if (!res.ok) {
-      if (errorEl) {
-        ((errorEl.textContent = "Usuario o contraseña incorrectos"),
-          (errorEl.hidden = false));
-      }
-      return;
-    }
-    const { user } = await res.json();
-    window.location.href = user.role === "admin" ? "/admin" : "/dashboard/donations";
-  });
+  mountAuthForms();
+  document.addEventListener("astro:page-load", mountAuthForms);
 </script>

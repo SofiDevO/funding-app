@@ -1,7 +1,9 @@
 import type {
   PaymentProvider,
+  TipCheckoutProvider,
   WebhookVerification,
 } from "@/domain/interfaces/payment-provider";
+import { MAX_TIP_ORDER_QUANTITY, MIN_TIP_PRICE_MXN } from "@/consts";
 
 /**
  * Configuration for the Stripe integration.
@@ -23,7 +25,7 @@ export interface StripeConfig {
  * endpoints (create a Checkout Session, verify a webhook). Avoiding the SDK
  * keeps the Worker bundle small and avoids Node compatibility shims.
  */
-export class StripeProvider implements PaymentProvider {
+export class StripeProvider implements PaymentProvider, TipCheckoutProvider {
   constructor(private readonly config: StripeConfig) {}
 
   // ============================================
@@ -116,6 +118,88 @@ export class StripeProvider implements PaymentProvider {
     return { sessionId: session.id, url: session.url };
   }
 
+  /** Creates a fixed-price, quantity-aware hosted Checkout Session for a Tip. */
+  async createTipCheckout(params: {
+    orderId: string;
+    tipId: string;
+    title: string;
+    productName: string;
+    quantity: number;
+    unitAmountMinor: number;
+    userName: string;
+    userEmail: string;
+    donorId?: string;
+    origin: string;
+  }): Promise<{ sessionId: string; url: string }> {
+    const body = new URLSearchParams();
+    const metadata = {
+      kind: "tip",
+      orderId: params.orderId,
+      tipId: params.tipId,
+      quantity: String(params.quantity),
+      unitAmountMinor: String(params.unitAmountMinor),
+    };
+
+    body.set("mode", "payment");
+    body.set("line_items[0][price_data][currency]", "mxn");
+    body.set("line_items[0][price_data][product_data][name]", params.productName);
+    body.set("line_items[0][price_data][product_data][description]", params.title);
+    body.set(
+      "line_items[0][price_data][unit_amount]",
+      String(params.unitAmountMinor),
+    );
+    body.set("line_items[0][quantity]", String(params.quantity));
+    body.set(
+      "success_url",
+      `${params.origin}/thank-you?session_id={CHECKOUT_SESSION_ID}&type=tip`,
+    );
+    body.set("cancel_url", `${params.origin}/#tips`);
+    body.set("client_reference_id", params.orderId);
+
+    for (const [key, value] of Object.entries(metadata)) {
+      body.set(`metadata[${key}]`, value);
+      body.set(`payment_intent_data[metadata][${key}]`, value);
+    }
+
+    if (params.donorId && params.userEmail) {
+      body.set("customer_email", params.userEmail);
+      body.set("metadata[donorId]", params.donorId);
+      body.set("metadata[donorEmail]", params.userEmail);
+      body.set("metadata[donorName]", params.userName);
+      body.set("payment_intent_data[metadata][donorId]", params.donorId);
+      body.set("payment_intent_data[metadata][donorEmail]", params.userEmail);
+      body.set("payment_intent_data[metadata][donorName]", params.userName);
+    }
+
+    // A unique eight-letter suffix lets Dashboard users compare individual
+    // Checkout flows while retaining a recognizable `funding_app_tips` label.
+    body.set("integration_identifier", createIntegrationIdentifier("tips"));
+
+    const res = await fetch(`${STRIPE_API}/checkout/sessions`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${this.config.secretKey}`,
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Stripe-Version": STRIPE_API_VERSION,
+      },
+      body,
+    });
+
+    const session = (await res.json()) as {
+      id?: string;
+      url?: string;
+      error?: { message?: string };
+    };
+
+    if (!res.ok || !session.id || !session.url) {
+      throw new Error(
+        `Stripe Tip checkout failed (${res.status}): ${session.error?.message ?? "unknown error"}`,
+      );
+    }
+
+    return { sessionId: session.id, url: session.url };
+  }
+
   // ============================================
   // Webhook
   // ============================================
@@ -167,6 +251,10 @@ export class StripeProvider implements PaymentProvider {
     const session = event.data?.object;
     if (!session) return { valid: true, order: null };
 
+    if (session.metadata?.kind === "tip") {
+      return verifyTipCheckout(event.type, session);
+    }
+
     // Delayed payment methods complete the session before the money arrives
     // (`payment_status: 'unpaid'`); `checkout.session.async_payment_succeeded`
     // arrives later with `paid`. Only credit paid sessions.
@@ -188,6 +276,7 @@ export class StripeProvider implements PaymentProvider {
     return {
       valid: true,
       order: {
+        kind: "donation",
         goalId,
         donorId: session.metadata?.donorId ?? null,
         userName:
@@ -230,9 +319,82 @@ const INTEGRATION_IDENTIFIER = "funding_app_donations_kqztmwnb";
 const FULFILLMENT_EVENTS = new Set([
   "checkout.session.completed",
   "checkout.session.async_payment_succeeded",
+  "checkout.session.async_payment_failed",
+  "checkout.session.expired",
 ]);
 
 const INVALID: WebhookVerification = { valid: false, order: null };
+
+function createIntegrationIdentifier(flow: string): string {
+  const alphabet = "abcdefghijklmnopqrstuvwxyz";
+  const random = crypto.getRandomValues(new Uint8Array(8));
+  const suffix = [...random]
+    .map((value) => alphabet[value % alphabet.length])
+    .join("");
+  return `funding_app_${flow}_${suffix}`;
+}
+
+function verifyTipCheckout(
+  eventType: string,
+  session: NonNullable<StripeEvent["data"]>["object"],
+): WebhookVerification {
+  const metadata = session?.metadata;
+  const orderId = metadata?.orderId;
+  const tipId = metadata?.tipId;
+  const quantity = Number(metadata?.quantity);
+  const unitAmountMinor = Number(metadata?.unitAmountMinor);
+  const paymentId = session?.id;
+  const amountTotal = session?.amount_total;
+  const isValidUuid = (value: string | undefined): value is string =>
+    !!value && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+
+  if (
+    !isValidUuid(orderId) ||
+    !isValidUuid(tipId) ||
+    !paymentId ||
+    !Number.isInteger(quantity) ||
+    quantity < 1 ||
+    quantity > MAX_TIP_ORDER_QUANTITY ||
+    !Number.isSafeInteger(unitAmountMinor) ||
+    unitAmountMinor < MIN_TIP_PRICE_MXN * 100 ||
+    session?.currency !== "mxn" ||
+    typeof amountTotal !== "number" ||
+    amountTotal !== unitAmountMinor * quantity
+  ) {
+    return { valid: true, order: null };
+  }
+
+  const isFailure =
+    eventType === "checkout.session.async_payment_failed" ||
+    eventType === "checkout.session.expired";
+  if (!isFailure && session?.payment_status !== "paid") {
+    return { valid: true, order: null };
+  }
+
+  return {
+    valid: true,
+    order: {
+      kind: "tip",
+      status: isFailure ? "failed" : "completed",
+      orderId,
+      tipId,
+      quantity,
+      unitPrice: unitAmountMinor / 100,
+      total: amountTotal / 100,
+      userName:
+        metadata?.donorName ??
+        session?.customer_details?.name ??
+        session?.customer_details?.email ??
+        "",
+      userEmail:
+        metadata?.donorEmail ??
+        session?.customer_details?.email ??
+        session?.customer_email ??
+        "",
+      paymentId,
+    },
+  };
+}
 
 // ============================================
 // Helpers

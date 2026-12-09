@@ -14,14 +14,13 @@ export const thankYouQuerySchema = z.object({
   // value stored in `donations.payment_id` and doubles as an unguessable
   // bearer token for the thank-you page and the message form.
   session_id: z.string().min(1),
-  // Rama de tips pendiente en el modulo de Tips (ver [[Tips Feature]]); la
-  // pantalla unifica ambas ramas con este parametro.
+  // Distinguishes donation and Tip checkouts on the shared thank-you screen.
   type: z.enum(["donation", "tip"]).optional().default("donation"),
 });
 
 
 export const thankYouMessageSchema = z.object({
   session_id: z.string().min(1),
-  message: z.string().min(1).max(500),
+  message: z.string().trim().min(1).max(500),
   type: z.enum(["donation", "tip"]).optional().default("donation"),
 });

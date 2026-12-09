@@ -1,66 +1,51 @@
 ---
 import Title from "../Title.astro";
-
-interface Comment {
-  profilePicture?: string | null;
-  userName: string;
-  message: string;
-  amount: number;
-}
+import type { RecentMessage } from "@/domain/entities/admin-overview";
+import { formatCurrency } from "@/lib/format";
 
 interface Props {
-  comments: Comment[];
-  getTierColors: (quantity: number) => string;
+  comments: RecentMessage[];
 }
 
-const currency = new Intl.NumberFormat("es-MX", {
-  style: "currency",
-  currency: "MXN",
-  maximumFractionDigits: 0,
-});
-
-const { comments, getTierColors } = Astro.props;
+const { comments } = Astro.props as Props;
 ---
 
-
-  {comments.map((comment) => {
-    const color = getTierColors(comment.amount);
-    return (
-      <article
-        class="comment-card flex flex-col gap-5 transition-colors ease-in-out p-4 rounded-lg"
-        style={`background-image: linear-gradient(to right, rgb(140 66 217 / 20%), rgb(106 66 181 / 10%), color-mix(in srgb, ${color} 22%, transparent)); border: 1px solid rgb(255 255 255 / 10%);`}
-      >
-        <div class="flex items-center gap-1 justify-between bg-">
-          <div class="flex items-center gap-2">
-            <div class="rounded-full w-8 h-8 overflow-hidden shadow-md">
-              <img
-                src={
-                  comment.profilePicture || "/image/resources/default_user.avif"
-                }
-                alt={`Profile picture from ${comment.userName}`}
-                class="object-cover w-full h-full"
-              />
-            </div>
-            <Title
-              as="h3"
-              class="text-xs text-left text-white font-bold"
-              title={`@${comment.userName}`}
-            />
-          </div>
-          <div
-            class={`py-1 px-3  rounded-md flex`}
-            style={`background-color: color-mix(in srgb, ${color} 30%, transparent); border: 0.5px solid ${color};`}
-          >
-            <span
-              class="font-bold"
-              style={`color:${color}; filter: saturate(150%);
-`}
-            >
-              {currency.format(comment.amount || 0)}
-            </span>
-          </div>
+{comments.map((comment) => (
+  <article class="comment-card flex flex-col gap-4 rounded-2xl border border-white/10 bg-[linear-gradient(120deg,rgba(85,45,119,.30),rgba(16,13,25,.92))] p-4 transition-colors">
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex min-w-0 items-center gap-2">
+        <div class="h-8 w-8 shrink-0 overflow-hidden rounded-full shadow-md">
+          <img
+            src={comment.profilePicture || "/image/resources/default_user.avif"}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            class="h-full w-full object-cover"
+          />
         </div>
-        <p class="text-white text-sm text-pretty italic">{comment.message}</p>
-      </article>
-    );
-  })}
+        <Title
+          as="h3"
+          class="truncate text-left text-xs font-bold text-white"
+          title={"@" + comment.userName}
+        />
+      </div>
+
+      <div class="flex shrink-0 items-center gap-2">
+        <span
+          class:list={[
+            "rounded-full border px-2.5 py-1 text-[0.65rem] font-bold lowercase",
+            comment.type === "tip"
+              ? "border-fuchsia-300/25 bg-fuchsia-300/10 text-fuchsia-200"
+              : "border-teal-300/25 bg-teal-300/10 text-teal-200",
+          ]}
+        >
+          {comment.type}
+        </span>
+        <span class="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold tabular-nums text-white">
+          {formatCurrency(comment.amount)}
+        </span>
+      </div>
+    </div>
+    <p class="text-pretty text-sm italic text-white">{comment.message}</p>
+  </article>
+))}

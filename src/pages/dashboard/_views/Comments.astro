@@ -7,19 +7,19 @@ import DashboardEmptyState from "../_components/DashboardEmptyState.astro";
 
 interface Props { dashboard: DonorDashboard; account: AuthAccount; username: string; }
 const { dashboard } = Astro.props as Props;
-const comments = dashboard.recentDonations.filter((donation) => donation.status === "completed" && donation.message?.trim());
+const comments = dashboard.recentMessages;
 ---
 
 <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
-  <DonorPageHeader eyebrow="Tu actividad" title="Comentarios" description="Los mensajes que compartiste al apoyar una meta." />
+  <DonorPageHeader eyebrow="Tu actividad" title="Comentarios" description="Los mensajes que compartiste al apoyar una meta o comprar un snack." />
 
   {comments.length > 0 ? (
     <ul class="grid gap-4 lg:grid-cols-2">
-      {comments.map((donation) => (
-        <DonorCommentCard {donation} />
+      {comments.map((comment) => (
+        <DonorCommentCard {comment} />
       ))}
     </ul>
   ) : (
-    <DashboardEmptyState title="Todavía no has compartido comentarios" description="Cuando agregues un mensaje a una donación, lo encontrarás aquí." actionHref="/dashboard/donations" actionLabel="Ver donaciones" />
+    <DashboardEmptyState title="Todavía no has compartido comentarios" description="Cuando agregues un mensaje a una donación o a un pedido de snack, aparecerá aquí." actionHref="/dashboard/donations" actionLabel="Ver donaciones" />
   )}
 </div>

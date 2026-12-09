@@ -8,11 +8,12 @@ export class GetDonorDashboard {
   constructor(private readonly donors: DonorDashboardRepository) {}
 
   async execute(donorId: string, email: string): Promise<DonorDashboard> {
-    const [summary, recentDonations, snackPurchases] = await Promise.all([
+    const [summary, recentDonations, snackPurchases, recentMessages] = await Promise.all([
       this.donors.findContributionSummary(donorId),
       this.donors.findRecentDonations(donorId, HISTORY_LIMIT),
       this.donors.findRecentSnackPurchases(email, HISTORY_LIMIT),
+      this.donors.findRecentMessages(donorId, email, HISTORY_LIMIT),
     ]);
-    return { summary, recentDonations, snackPurchases };
+    return { summary, recentDonations, snackPurchases, recentMessages };
   }
 }

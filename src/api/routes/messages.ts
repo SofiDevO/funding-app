@@ -12,6 +12,8 @@ import { BadRequestError, ConflictError, NotFoundError } from "../errors/http-er
 import { thankYouMessageSchema, thankYouQuerySchema } from "../schemas/donation-schema";
 import { parseBody } from "../middleware/validate";
 import { SaveDonationMessage } from "@/application/use-cases/donations/save-message";
+import { D1TipOrderRepository } from "@/infrastructure/database/tip-order.repository";
+import { SaveTipOrderMessage } from "@/application/use-cases/tips/save-order-message";
 
 const messages = new Hono<AppEnv>();
 
@@ -21,6 +23,17 @@ messages.get("/thank-you", async (c) => {
 
   if (!parsed.success) {
     throw new BadRequestError("Parametros invalidos: session_id");
+  }
+
+  if (parsed.data.type === "tip") {
+    const tipOrder = await new D1TipOrderRepository(c.get("db")).findByPaymentId(
+      parsed.data.session_id,
+    );
+    if (!tipOrder || tipOrder.status !== "completed") {
+      throw new NotFoundError("Pedido de tip no encontrado");
+    }
+    c.header("Cache-Control", "no-store");
+    return c.json({ tipOrder });
   }
 
   const result = await new GetThankYou(
@@ -37,6 +50,21 @@ messages.get("/thank-you", async (c) => {
 
 messages.post("/thank-you/message", async (c)=>{
     const body = await parseBody(c, thankYouMessageSchema);
+
+    if (body.type === "tip") {
+        const orders = new D1TipOrderRepository(c.get("db"));
+        const saved = await new SaveTipOrderMessage(orders).execute({
+            paymentId: body.session_id,
+            message: body.message,
+        });
+        if (saved) return c.json({ success: true });
+
+        const order = await orders.findByPaymentId(body.session_id);
+        if (!order || order.status !== "completed") {
+            throw new NotFoundError("Pedido de tip no encontrado");
+        }
+        throw new ConflictError("Este pedido ya tiene un mensaje");
+    }
 
     const result = await new SaveDonationMessage(
         new D1DonationRepository(c.get("db")),

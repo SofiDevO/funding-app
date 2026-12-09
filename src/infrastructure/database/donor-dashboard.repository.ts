@@ -1,6 +1,7 @@
 import type {
   DonorContributionSummary,
   DonorDonation,
+  DonorMessage,
   DonorSnackPurchase,
 } from "@/domain/entities/donor-dashboard";
 import type { DonorDashboardRepository } from "@/domain/interfaces/donor-dashboard.repository";
@@ -31,6 +32,14 @@ interface SnackPurchaseRow {
   quantity: number;
   total: number;
   status: DonorSnackPurchase["status"];
+  created_at: string;
+}
+
+interface DonorMessageRow {
+  id: string;
+  type: DonorMessage["type"];
+  amount: number;
+  message: string;
   created_at: string;
 }
 
@@ -103,6 +112,41 @@ export class D1DonorDashboardRepository implements DonorDashboardRepository {
       quantity: Number(row.quantity),
       total: Number(row.total),
       status: row.status,
+      createdAt: row.created_at,
+    }));
+  }
+
+  async findRecentMessages(
+    donorId: string,
+    email: string,
+    limit: number,
+  ): Promise<DonorMessage[]> {
+    const rows = await executeQuery<DonorMessageRow>(
+      this.db,
+      `SELECT * FROM (
+         SELECT d.id, 'goal' AS type, d.amount, d.message, d.created_at
+         FROM donations d
+         WHERE d.donor_id = ? AND d.status = 'completed'
+           AND d.message IS NOT NULL AND TRIM(d.message) != ''
+
+         UNION ALL
+
+         SELECT o.id, 'tip' AS type, o.total AS amount, o.message, o.created_at
+         FROM tip_orders o
+         WHERE LOWER(TRIM(o.user_email)) = LOWER(TRIM(?))
+           AND o.status = 'completed'
+           AND o.message IS NOT NULL AND TRIM(o.message) != ''
+       )
+       ORDER BY created_at DESC, id DESC
+       LIMIT ?`,
+      [donorId, email, limit],
+    );
+
+    return rows.map((row) => ({
+      id: row.id,
+      type: row.type,
+      amount: Number(row.amount),
+      message: row.message,
       createdAt: row.created_at,
     }));
   }

@@ -1,11 +1,11 @@
-// Interaccion del carrusel de tips: solo frontend, con la data del JSON mock.
-// El boton "Invitar" queda como hook (`data-tip-invite`) hasta que exista el checkout.
+// Controles del carrusel y redireccion al Checkout hospedado de Stripe.
 
 import { MAX_QUANTITY, MIN_QUANTITY } from "./quantity";
 import { formatCurrency } from "@/lib/format";
 
 const CARD_SELECTOR = "[data-tip-card]";
 const CONTROL_SELECTOR = "[data-tip-plus], [data-tip-minus]";
+const INVITE_SELECTOR = "[data-tip-invite]";
 
 function clampQuantity(value: number): number {
   return Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, value));
@@ -58,6 +58,70 @@ function onTipControlClick(event: MouseEvent): void {
   stepCard(card, control.hasAttribute("data-tip-plus") ? 1 : -1);
 }
 
+async function onTipInviteClick(event: MouseEvent): Promise<void> {
+  if (!(event.target instanceof Element)) return;
+
+  const invite = event.target.closest<HTMLButtonElement>(INVITE_SELECTOR);
+  const card = invite?.closest<HTMLElement>(CARD_SELECTOR);
+  if (!invite || !card || invite.disabled) return;
+
+  event.preventDefault();
+  const tipId = card.dataset.tipId;
+  if (!tipId) return;
+
+  const quantity = getQuantity(card);
+  const feedback = card.querySelector<HTMLElement>("[data-tip-error]");
+  const totalText = invite.querySelector<HTMLElement>("[data-tip-total]")?.textContent ?? "";
+  if (feedback) {
+    feedback.hidden = true;
+    feedback.textContent = "";
+  }
+
+  invite.disabled = true;
+  invite.setAttribute("aria-busy", "true");
+  invite.textContent = "Conectando con Stripe…";
+
+  try {
+    const response = await fetch("/api/tips/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tipId, quantity }),
+    });
+    const body: unknown = await response.json().catch(() => null);
+    const url =
+      body && typeof body === "object" && "url" in body &&
+      typeof body.url === "string"
+        ? body.url
+        : null;
+
+    if (!response.ok || !url || new URL(url).origin !== "https://checkout.stripe.com") {
+      const message =
+        body && typeof body === "object" && "error" in body &&
+        typeof body.error === "string"
+          ? body.error
+          : "No se pudo iniciar el pago. Intenta de nuevo.";
+      throw new Error(message);
+    }
+
+    window.location.assign(url);
+  } catch (error) {
+    invite.disabled = false;
+    invite.removeAttribute("aria-busy");
+    invite.textContent = "Invitar ";
+    const total = document.createElement("span");
+    total.className = "tip-item__total";
+    total.dataset.tipTotal = "";
+    total.textContent = totalText;
+    invite.appendChild(total);
+
+    if (feedback) {
+      feedback.textContent =
+        error instanceof Error ? error.message : "No se pudo iniciar el pago.";
+      feedback.hidden = false;
+    }
+  }
+}
+
 /**
  * Monta la interaccion una sola vez por documento. El listener delegado vive
  * en `document`, que ClientRouter no reemplaza (solo reemplaza `<body>`), asi
@@ -70,6 +134,7 @@ export function mountTipCards(): void {
   registry.__tipsCardsMounted = true;
 
   document.addEventListener("click", onTipControlClick);
+  document.addEventListener("click", onTipInviteClick);
 
   // Normaliza las cards que ya estaban en el DOM al montar.
   document.querySelectorAll<HTMLElement>(CARD_SELECTOR).forEach(renderCard);

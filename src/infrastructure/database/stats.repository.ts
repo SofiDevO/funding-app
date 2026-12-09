@@ -49,6 +49,7 @@ interface GoalProgressRow {
 }
 
 interface RecentMessageRow {
+  id: string;
   user_name: string;
   profile_picture: string | null;
   message: string;
@@ -232,11 +233,12 @@ export class D1StatsRepository implements StatsRepository {
       `
         SELECT * FROM (
           SELECT
+            d.id,
             d.user_name,
             u.profile_picture,
             d.message,
             d.amount,
-            'donation' AS type,
+            'goal' AS type,
             NULL AS product_name,
             NULL AS quantity,
             d.created_at
@@ -247,6 +249,7 @@ export class D1StatsRepository implements StatsRepository {
           UNION ALL
 
           SELECT
+            o.id,
             o.user_name,
             u.profile_picture,
             o.message,
@@ -268,6 +271,7 @@ export class D1StatsRepository implements StatsRepository {
 
     return rows.map((row) => ({
       userName: row.user_name,
+      id: row.id,
       profilePicture: row.profile_picture,
       message: row.message,
       amount: row.amount,

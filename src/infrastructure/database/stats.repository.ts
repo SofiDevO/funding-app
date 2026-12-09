@@ -7,6 +7,7 @@ import type {
 } from "@/domain/entities/admin-overview";
 import type { Goal } from "@/domain/entities/goal";
 import type { TopContributor } from "@/domain/entities/top-contributor";
+import type { TopDonor } from "@/domain/entities/top-donor";
 import type { StatsRepository } from "@/domain/interfaces/stats.repository";
 import { executeQuery, executeSingle } from "./d1-connection";
 
@@ -16,6 +17,17 @@ interface TopContributorRow {
   total: number
   donation_count: number
   last_donation_at: string
+}
+
+interface TopDonorRow {
+  user_name: string;
+  profile_picture: string | null;
+  total: number;
+  donation_total: number;
+  tip_total: number;
+  donation_count: number;
+  tip_count: number;
+  last_contribution_at: string;
 }
 
 interface AdminOverviewRow {
@@ -70,8 +82,8 @@ export class D1StatsRepository implements StatsRepository {
   // DI por constructor: new D1StatsRepository(c.get("db"))
   constructor(private readonly db: D1Database) {}
 
-  async findTopDonors(limit: number): Promise<TopContributor[]> {
-    const rows = await executeQuery<TopContributorRow>(
+  async findTopContributor(): Promise<TopContributor | null> {
+    const row = await executeSingle<TopContributorRow>(
       this.db,
       `
         WITH completed AS (
@@ -119,6 +131,73 @@ export class D1StatsRepository implements StatsRepository {
         JOIN latest l ON l.donor_key = t.donor_key
         LEFT JOIN users u ON u.id = l.donor_id
         ORDER BY t.total DESC, t.donation_count DESC, t.last_donation_at ASC
+        LIMIT 1
+      `,
+    )
+
+    // Sin donaciones completadas no hay top: es un estado valido.
+    if (!row) return null
+
+    return {
+      userName: row.user_name,
+      profilePicture: row.profile_picture,
+      total: row.total,
+      donationCount: row.donation_count,
+      lastDonationAt: row.last_donation_at,
+    }
+  }
+
+  async findTopDonors(limit: number): Promise<TopDonor[]> {
+    // Ranked donors combine goal donations and snack orders. Only rows linked
+    // to an account count: anonymous payments cannot be attributed reliably.
+    const rows = await executeQuery<TopDonorRow>(
+      this.db,
+      `
+        WITH contributions AS (
+          SELECT
+            donor_id,
+            amount,
+            created_at,
+            1 AS is_donation,
+            0 AS is_tip
+          FROM donations
+          WHERE status = 'completed' AND donor_id IS NOT NULL
+
+          UNION ALL
+
+          SELECT
+            o.donor_id,
+            o.total,
+            o.created_at,
+            0 AS is_donation,
+            1 AS is_tip
+          FROM tip_orders o
+          WHERE o.status = 'completed' AND o.donor_id IS NOT NULL
+        ),
+        totals AS (
+          SELECT
+            donor_id,
+            ROUND(SUM(amount), 2) AS total,
+            ROUND(SUM(CASE WHEN is_donation = 1 THEN amount ELSE 0 END), 2) AS donation_total,
+            ROUND(SUM(CASE WHEN is_tip = 1 THEN amount ELSE 0 END), 2) AS tip_total,
+            SUM(is_donation) AS donation_count,
+            SUM(is_tip)      AS tip_count,
+            MAX(created_at)  AS last_contribution_at
+          FROM contributions
+          GROUP BY donor_id
+        )
+        SELECT
+          COALESCE(u.username, 'Donante') AS user_name,
+          u.profile_picture,
+          t.total,
+          t.donation_total,
+          t.tip_total,
+          t.donation_count,
+          t.tip_count,
+          t.last_contribution_at
+        FROM totals t
+        LEFT JOIN users u ON u.id = t.donor_id
+        ORDER BY t.total DESC, t.donation_count DESC, t.last_contribution_at ASC
         LIMIT ?
       `,
       [limit],
@@ -128,15 +207,12 @@ export class D1StatsRepository implements StatsRepository {
       userName: row.user_name,
       profilePicture: row.profile_picture,
       total: row.total,
+      donationTotal: row.donation_total,
+      tipTotal: row.tip_total,
       donationCount: row.donation_count,
-      lastDonationAt: row.last_donation_at,
+      tipCount: row.tip_count,
+      lastContributionAt: row.last_contribution_at,
     }));
-  }
-
-  async findTopContributor(): Promise<TopContributor | null> {
-    const [top] = await this.findTopDonors(1);
-    // Sin donaciones completadas no hay top: es un estado valido.
-    return top ?? null;
   }
 
   async findOverview(): Promise<AdminOverview> {

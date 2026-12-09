@@ -6,6 +6,7 @@ import type {
   TipsSummary,
 } from "../entities/admin-overview";
 import type { TopContributor } from "../entities/top-contributor";
+import type { TopDonor } from "../entities/top-donor";
 
 /**
  * Read-only aggregates used by public stats and the admin dashboard.
@@ -15,7 +16,7 @@ import type { TopContributor } from "../entities/top-contributor";
  */
 export interface StatsRepository {
   findTopContributor(): Promise<TopContributor | null>;
-  findTopDonors(limit: number): Promise<TopContributor[]>;
+  findTopDonors(limit: number): Promise<TopDonor[]>;
   findOverview(): Promise<AdminOverview>;
   findRecentDonations(limit: number): Promise<RecentDonation[]>;
   findGoalProgress(limit: number): Promise<GoalProgressSummary[]>;

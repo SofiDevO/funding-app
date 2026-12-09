@@ -58,6 +58,18 @@ export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
   await next();
 };
 
+/** Resolves an optional session without blocking anonymous checkout. */
+export const optionalAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
+  let user: AuthUser | null = null;
+  try {
+    user = await readUser(c);
+  } catch {
+    // A stale or malformed cookie should not prevent an anonymous donation.
+  }
+  c.set("optionalUser", user);
+  await next();
+};
+
 /**
  * Requires a valid authentication token belonging to an administrator.
  *
@@ -81,5 +93,13 @@ export const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (!user) throw new UnauthorizedError("invalid token");
   if (user.role !== "admin") throw new ForbiddenError("Admin role is required");
   c.set("user", user);
+  await next();
+};
+
+/** Requires an authenticated donor; admin accounts do not have donor profiles. */
+export const requireDonor: MiddlewareHandler<AppEnv> = async (c, next) => {
+  if (c.get("user").role !== "donor") {
+    throw new ForbiddenError("Donor role is required");
+  }
   await next();
 };

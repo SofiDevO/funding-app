@@ -13,6 +13,7 @@ interface Props {
 
 const { id, currentAmount, targetAmount, suggestedAmounts, status } =
   Astro.props as Props;
+const donor = Astro.locals.user?.role === "donor" ? Astro.locals.user : null;
 ---
 
 <div
@@ -44,6 +45,12 @@ const { id, currentAmount, targetAmount, suggestedAmounts, status } =
     class="flex flex-col gap-2 w-full"
   >
     <input type="hidden" name="goalId" value={id} />
+
+    <p class="text-xs leading-5 text-amethyst-950/75">
+      {donor
+        ? "La donación se asociará a tu cuenta. Stripe precargará el correo de tu perfil."
+        : "Sin sesión de donante, Stripe te pedirá un correo y la donación no se asociará a una cuenta."}
+    </p>
 
     <div class="flex items-center gap-2 flex-wrap text-sm font-bold">
       {

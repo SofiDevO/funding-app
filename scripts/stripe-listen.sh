@@ -3,6 +3,7 @@
 #
 # Uso:
 #   pnpm stripe:listen
+#   STRIPE_WEBHOOK_PORT=4324 pnpm stripe:listen  # si Astro eligio otro puerto
 #
 # Requisitos:
 #   - Stripe CLI instalado.
@@ -28,8 +29,9 @@ set -euo pipefail
 # Strip quotes and whitespace: the Stripe CLI rejects a key with literal quotes
 # ("the CLI only supports using a secret or restricted key").
 API_KEY=$(grep -m1 '^STRIPE_SECRET_KEY=' .dev.vars | cut -d= -f2- | tr -d "\"'[:space:]")
+FORWARD_PORT="${STRIPE_WEBHOOK_PORT:-4321}"
 
 stripe listen \
   --api-key "$API_KEY" \
   --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed \
-  --forward-to localhost:4321/api/webhooks/stripe
+  --forward-to "localhost:${FORWARD_PORT}/api/webhooks/stripe"

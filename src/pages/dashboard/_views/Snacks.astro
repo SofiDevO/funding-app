@@ -1,0 +1,24 @@
+---
+import type { DonorDashboard } from "@/domain/entities/donor-dashboard";
+import type { AuthAccount } from "@/domain/interfaces/auth.repository";
+import DonorPageHeader from "../_components/DonorPageHeader.astro";
+import SnackPurchaseItem from "../_components/SnackPurchaseItem.astro";
+import DashboardEmptyState from "../_components/DashboardEmptyState.astro";
+
+interface Props { dashboard: DonorDashboard; account: AuthAccount; username: string; }
+const { dashboard } = Astro.props as Props;
+---
+
+<div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+  <DonorPageHeader eyebrow="Tus compras" title="Snacks comprados" description="Historial de snacks y productos que has comprado." />
+
+  {dashboard.snackPurchases.length > 0 ? (
+    <ul class="overflow-hidden rounded-2xl border border-white/10 bg-[#100d19]/80 divide-y divide-white/[0.07]">
+      {dashboard.snackPurchases.map((purchase) => (
+        <SnackPurchaseItem {purchase} />
+      ))}
+    </ul>
+  ) : (
+    <DashboardEmptyState title="Aún no tienes snacks comprados" description="Cuando completes una compra, aparecerá en este historial." actionHref="/" actionLabel="Explorar la página principal" />
+  )}
+</div>

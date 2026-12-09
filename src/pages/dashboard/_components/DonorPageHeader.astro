@@ -1,0 +1,22 @@
+---
+import Title from "@/components/shared/Title.astro";
+
+interface Props {
+  eyebrow: string;
+  title: string;
+  description: string;
+  actionHref?: string;
+  actionLabel?: string;
+}
+
+const { eyebrow, title, description, actionHref, actionLabel } = Astro.props;
+---
+
+<header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+  <div>
+    <p class="mb-2 text-sm text-violet-200/70">{eyebrow}</p>
+    <Title as="h1" {title} isGradient class="text-left text-3xl font-black tracking-tight sm:text-4xl" />
+    <p class="mt-2 text-sm text-violet-100/65">{description}</p>
+  </div>
+  {actionHref && actionLabel && <a href={actionHref} class="inline-flex w-fit items-center gap-2 rounded-lg bg-cyan-300 px-4 py-2.5 text-sm font-bold text-[#171321] transition hover:bg-cyan-200">{actionLabel}<iconify-icon icon="solar:arrow-right-linear" width="18" height="18" aria-hidden="true"></iconify-icon></a>}
+</header>

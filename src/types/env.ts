@@ -4,6 +4,7 @@ export type Variables = {
   db: D1Database;
   r2: StorageService;
   user: AuthUser;
+  optionalUser: AuthUser | null;
 };
 
 export type AppEnv = {

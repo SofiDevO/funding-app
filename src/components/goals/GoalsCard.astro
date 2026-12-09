@@ -15,6 +15,7 @@ interface Props {
 const { id, title, excerpt, targetAmount, currentAmount, image, status, ...rest } =
   Astro.props;
 const suggestedAmounts = SUGGESTED_AMOUNTS;
+const donor = Astro.locals.user?.role === "donor" ? Astro.locals.user : null;
 import Title from "@/components/shared/Title.astro";
 import ProgressBar from "@/components/goals/ProgressBar.astro";
 
@@ -24,20 +25,20 @@ import thumbnail from "@image/goal.png";
 
 <article
   {...rest}
-  class="flex flex-col rounded-xl bg-violet-900/40 w-full h-full p-3 *:text-white"
+  class="flex flex-col items-center rounded-xl bg-violet-700/40 w-full h-full p-2 *:text-white overflow-hidden"
 >
-  <div class="flex flex-col md:flex-row items-center gap-10 w-full">
+  <div class="flex flex-col md:flex-row items-center gap-4 w-full overflow-hidden">
     <div
-      class="w-full min-w-30 md:max-w-40 h-full max-h-60 rounded-2xl overflow-hidden shadow-amethyst-800/40 shadow-lg"
+      class="w-full flex flex-col md:max-w-40 h-full max-h-full rounded-2xl overflow-hidden shadow-amethyst-800/40 shadow-lg group"
       transition:name={`goal-image-${id}`}
     >
       <Image
         src={thumbnail}
         alt={title}
-        class="w-full h-full object-contain md:object-cover"
+        class="w-full h-full object-contain md:object-cover group-hover:scale-105 transition-transform duration-300"
       />
     </div>
-    <div class="flex flex-col items-start gap-2">
+    <div class="flex flex-col items-start gap-3 w-full h-full">
       <Title
         as="h3"
         isGradient
@@ -46,7 +47,7 @@ import thumbnail from "@image/goal.png";
         transition:name={`goal-title-${id}`}
       />
 
-      <p class="text-gray-300" transition:name={`goal-description-${id}`}>
+      <p class="text-gray-300 text-sm" transition:name={`goal-description-${id}`}>
         {excerpt}
       </p>
       <div class="flex flex-col">
@@ -70,7 +71,13 @@ import thumbnail from "@image/goal.png";
       >
         <input type="hidden" name="goalId" value={id} />
 
-        <div class="flex items-center gap-1 flex-wrap text-sm font-bold">
+        <p class="text-xs leading-5 text-violet-100/75">
+          {donor
+            ? "Tu donación se asociará a tu cuenta y Stripe precargará el correo de tu perfil."
+            : "Sin sesión de donante, Stripe te pedirá un correo y la donación no se asociará a una cuenta."}
+        </p>
+
+        <div class="flex items-center gap-2 flex-wrap text-sm font-bold">
           {suggestedAmounts.map((amount) => (
             <button
               type="button"

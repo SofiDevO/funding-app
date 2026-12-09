@@ -1,0 +1,19 @@
+---
+import type { DonorContributionSummary } from "@/domain/entities/donor-dashboard";
+import { formatCurrency } from "@/lib/format";
+
+interface Props { summary: DonorContributionSummary; }
+const { summary } = Astro.props;
+---
+
+<section aria-label="Resumen de donaciones" class="grid gap-3 sm:grid-cols-3">
+  <article class="rounded-2xl border border-cyan-200/15 bg-[radial-gradient(140%_150%_at_0%_0%,rgba(34,211,238,.13),transparent_55%),rgba(16,13,25,.78)] p-5">
+    <p class="text-sm text-violet-100/70">Total donado</p><p class="mt-3 text-3xl font-bold">{formatCurrency(summary.totalPaid)}</p><p class="mt-2 text-xs text-violet-100/55">Donaciones completadas</p>
+  </article>
+  <article class="rounded-2xl border border-white/10 bg-white/[0.035] p-5">
+    <p class="text-sm text-violet-100/70">Donaciones</p><p class="mt-3 text-3xl font-bold">{summary.donationCount}</p><p class="mt-2 text-xs text-violet-100/55">Pagos completados</p>
+  </article>
+  <article class="rounded-2xl border border-white/10 bg-white/[0.035] p-5">
+    <p class="text-sm text-violet-100/70">Metas apoyadas</p><p class="mt-3 text-3xl font-bold">{summary.supportedGoalCount}</p><p class="mt-2 text-xs text-violet-100/55">Metas distintas</p>
+  </article>
+</section>

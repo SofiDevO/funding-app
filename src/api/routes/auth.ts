@@ -1,5 +1,5 @@
-import { Hono, type Context } from "hono";
-import { deleteCookie, setCookie } from "hono/cookie";
+import { Hono } from "hono";
+import { deleteCookie } from "hono/cookie";
 
 import type { AuthAccount } from "@/domain/interfaces/auth.repository";
 import type { AppEnv } from "@/types/env";
@@ -9,12 +9,9 @@ import { AUTH_COOKIE, requireAuth } from "../middleware/auth";
 import { parseBody } from "../middleware/validate";
 import { loginSchema, registerSchema } from "../schemas/auth-schema";
 import {  UnauthorizedError } from "../errors/http-error";
-import {
-  AUTH_TOKEN_TTL_SECONDS,
-  signAuthToken,
-} from "@/infrastructure/auth/jwt";
 import { LoginUser } from "@/application/use-cases/auth/login-user";
 import { RegisterDonor } from "@/application/use-cases/auth/register-donor";
+import { issueSession } from "@/api/lib/session";
 
 const auth = new Hono<AppEnv>();
 
@@ -28,23 +25,6 @@ function toPublicUser(account: AuthAccount) {
   };
 }
 
-async function issueSession(c: Context<AppEnv>, account: AuthAccount) {
-  const token = await signAuthToken({
-    id: account.id,
-    username: account.username,
-    role: account.role,
-  });
-
-  setCookie(c, AUTH_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "Lax",
-    path: "/",
-    maxAge: AUTH_TOKEN_TTL_SECONDS,
-    secure: new URL(c.req.url).protocol === "https:",
-  });
-  return {token, user: toPublicUser(account)};
-};
-
 auth.post("/register", async (c)=>{
     const body = await parseBody(c, registerSchema);
     const result = await new RegisterDonor(
@@ -52,7 +32,8 @@ auth.post("/register", async (c)=>{
         new Pbkdf2PasswordHasher(),
     ) .execute(body);
     if (result.kind === "taken") throw new UnauthorizedError("Invalid credentials");
-    return c.json(await issueSession(c, result.account));
+    const token = await issueSession(c, result.account);
+    return c.json({ token, user: toPublicUser(result.account) });
 });
 
 auth.post("/login", async (c) => {
@@ -66,7 +47,8 @@ auth.post("/login", async (c) => {
     throw new UnauthorizedError("Invalid credentials");
   }
 
-  return c.json(await issueSession(c, result.account));
+  const token = await issueSession(c, result.account);
+  return c.json({ token, user: toPublicUser(result.account) });
 });
 
 auth.get("/me", requireAuth, (c)=> c.json({user: c.get("user")}));

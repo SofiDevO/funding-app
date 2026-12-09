@@ -1,0 +1,6 @@
+---
+const user = Astro.locals.user;
+if (!user) return Astro.redirect("/login");
+if (user.role === "admin") return Astro.redirect("/admin/settings");
+return Astro.redirect("/dashboard/settings");
+---

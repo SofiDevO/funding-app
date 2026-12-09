@@ -1,0 +1,35 @@
+---
+import Form from "@/components/shared/form/Form.astro";
+import FormInput from "@/components/shared/form/FormInput.astro";
+import Title from "@/components/shared/Title.astro";
+import type { AuthAccount } from "@/domain/interfaces/auth.repository";
+
+interface Props { account: AuthAccount; }
+const { account } = Astro.props;
+const avatar = account.profilePicture ?? "/image/resources/default_user.avif";
+---
+
+<section class="flex flex-col gap-4 rounded-2xl border border-amethyst-400/20 bg-amethyst-950/40 p-5">
+  <Title as="h2" title="Perfil" class="!text-left !text-lg !font-bold !text-amethyst-100" />
+  <div class="flex items-center gap-4">
+    <img id="avatar-preview" src={avatar} alt={`Avatar de ${account.username}`} width="64" height="64" class="h-16 w-16 rounded-full border border-amethyst-400/30 object-cover" />
+    <label for="avatar-input" class="cursor-pointer text-sm font-semibold text-amethyst-300 hover:text-white">Cambiar foto</label>
+    <input id="avatar-input" type="file" accept="image/png,image/jpeg,image/webp,image/avif" class="sr-only" aria-label="Seleccionar una nueva foto de perfil" />
+  </div>
+  <p class="text-xs text-amethyst-200/70">PNG, JPG, WebP o AVIF. Máximo 2 MB.</p>
+  <p data-profile-message hidden role="alert" aria-live="polite" class="text-sm text-red-300"></p>
+
+  <Form
+    data-profile-form
+    data-profile-endpoint="/api/account/profile"
+    data-avatar-endpoint="/api/account/avatar"
+    data-initial-username={account.username}
+    data-initial-email={account.email}
+    submitLabel="Guardar cambios"
+    class="!bg-transparent !p-0 !shadow-none"
+  >
+    <FormInput name="username" type="text" label="Nombre de usuario" value={account.username} autocomplete="username" minlength="3" maxlength="30" />
+    <FormInput name="email" type="email" label="Correo electrónico" value={account.email} autocomplete="email" />
+    <FormInput name="currentPassword" type="password" label="Contraseña actual (para cambiar el correo)" required={false} autocomplete="current-password" />
+  </Form>
+</section>

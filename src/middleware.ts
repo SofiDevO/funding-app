@@ -18,7 +18,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const isAdminRoute = context.url.pathname === "/admin" || context.url.pathname.startsWith("/admin/");
   if (isAdminRoute) {
     if (!context.locals.user) return context.redirect("/login");
-    if (context.locals.user.role !== "admin") return context.redirect("/");
+    if (context.locals.user.role !== "admin") return context.redirect("/dashboard");
   }
   return next();
 });

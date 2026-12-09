@@ -1,29 +1,28 @@
 ---
-const { username, avatar } = Astro.props;
+const { username, avatar, role = "donor" } = Astro.props;
+const profileHref = role === "admin" ? "/admin/settings" : "/account";
+const roleLabel = role === "admin" ? "Administrador" : "Donante";
 ---
 
 <header class="profile-header">
   <div class="avatar-container">
     <img
       src={avatar}
-      alt={`Avatar of ${username}`}
+        alt={`Avatar de ${username}`}
       class="avatar-image"
-      aria-label={`Avatar of ${username}`}
+      aria-label={`Avatar de ${username}`}
     />
   </div>
 
   {username && (
     <div class="profile-content">
-      <a href="/admin/settings">
+      <a href={profileHref}>
         <p class="avatar-username">{username}</p>
       </a>
+      <span class="avatar-email">{roleLabel}</span>
     </div>
   )}
 </header>
-
-<script>
-  import "@/components/shared/utils/toggle-email";
-</script>
 
 <style>
   .profile-header {

@@ -1,0 +1,48 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import DonorDashboardLayout from "./_components/DonorDashboardLayout.astro";
+import Donations from "./_views/Donations.astro";
+import Comments from "./_views/Comments.astro";
+import Snacks from "./_views/Snacks.astro";
+import Settings from "./_views/Settings.astro";
+import { GetDonorDashboard } from "@/application/use-cases/stats/get-donor-dashboard";
+import { D1AuthRepository } from "@/infrastructure/database/auth.repository";
+import { D1DonorDashboardRepository } from "@/infrastructure/database/donor-dashboard.repository";
+
+const views = { donations: Donations, comments: Comments, snacks: Snacks, settings: Settings } as const;
+type ViewKey = keyof typeof views;
+
+const sessionUser = Astro.locals.user;
+if (!sessionUser) return Astro.redirect("/login");
+if (sessionUser.role === "admin") return Astro.redirect("/admin");
+
+const auth = new D1AuthRepository(Astro.locals.db);
+const account = await auth.findById(sessionUser.id);
+if (!account) return Astro.redirect("/logout");
+
+const key = (Astro.params.view ?? "donations") as string;
+if (!Object.hasOwn(views, key)) return Astro.redirect("/404");
+
+const viewKey = key as ViewKey;
+const View = views[viewKey];
+const dashboard = await new GetDonorDashboard(
+  new D1DonorDashboardRepository(Astro.locals.db),
+).execute(account.id, account.email);
+const avatar = account.profilePicture ?? "/image/resources/default_user.avif";
+const currentPath = `/dashboard/${viewKey}`;
+
+const pageTitles = {
+  donations: "Donaciones",
+  comments: "Comentarios",
+  snacks: "Snacks comprados",
+  settings: "Settings",
+} as const;
+---
+
+<Layout title={`${pageTitles[viewKey]} | Mi panel`} description="Tu espacio personal de donante" showHeader={false}>
+  <DonorDashboardLayout username={account.username} {avatar} {currentPath}>
+    <View {account} {dashboard} username={account.username} />
+  </DonorDashboardLayout>
+</Layout>
+
+<script src="@/components/shared/account-settings.ts"></script>

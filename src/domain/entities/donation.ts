@@ -1,6 +1,7 @@
 export interface Donation{
     id:string;
     goalId:string;
+    donorId:string | null;
     userName:string;
     userEmail:string;
     amount:number;
@@ -12,6 +13,7 @@ export interface Donation{
 };
 export interface DonationCreate{
     goalId:string;
+    donorId:string | null;
     userName:string;
     userEmail:string;
     amount:number;

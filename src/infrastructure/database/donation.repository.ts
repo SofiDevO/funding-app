@@ -5,6 +5,7 @@ import { executeQuery, executeSingle } from "./d1-connection";
 interface DonationRow {
   id: string;
   goal_id: string;
+  donor_id: string | null;
   user_name: string;
   user_email: string;
   amount: number;
@@ -21,6 +22,7 @@ export class D1DonationRepository implements DonationRepository {
     return {
       id: row.id,
       goalId: row.goal_id,
+      donorId: row.donor_id,
       userName: row.user_name,
       userEmail: row.user_email,
       amount: row.amount,
@@ -74,14 +76,15 @@ export class D1DonationRepository implements DonationRepository {
       this.db
         .prepare(
           `
-            INSERT INTO donations (id, goal_id, user_name, user_email, amount, payment_method, payment_id, status)
-            VALUES (?, ?, ?, ?, ?, 'stripe', ?, 'pending')
+            INSERT INTO donations (id, goal_id, donor_id, user_name, user_email, amount, payment_method, payment_id, status)
+            VALUES (?, ?, ?, ?, ?, ?, 'stripe', ?, 'pending')
             ON CONFLICT(payment_id) DO NOTHING
           `,
         )
         .bind(
           crypto.randomUUID(),
           data.goalId,
+          data.donorId,
           data.userName,
           data.userEmail,
           data.amount,

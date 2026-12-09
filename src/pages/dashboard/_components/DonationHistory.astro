@@ -1,0 +1,18 @@
+---
+import type { DonorDonation } from "@/domain/entities/donor-dashboard";
+import { formatDate } from "@/lib/format";
+import Title from "@/components/shared/Title.astro";
+import DonationListItem from "./DonationListItem.astro";
+import DashboardEmptyState from "./DashboardEmptyState.astro";
+
+interface Props { donations: DonorDonation[]; lastDonationAt: string | null; }
+const { donations, lastDonationAt } = Astro.props;
+---
+
+<section aria-labelledby="donations-heading" class="overflow-hidden rounded-2xl border border-white/10 bg-[#100d19]/80">
+  <header class="flex flex-wrap items-end justify-between gap-3 border-b border-white/10 px-5 py-5 sm:px-6">
+    <div><Title as="h2" id="donations-heading" title="Historial de donaciones" class="text-left text-xl font-bold" /><p class="mt-1 text-sm text-violet-100/60">Tus últimas {donations.length} donaciones.</p></div>
+    {lastDonationAt && <p class="text-xs text-violet-100/55">Última: {formatDate(lastDonationAt)}</p>}
+  </header>
+  {donations.length ? <ul class="divide-y divide-white/[0.07]">{donations.map((donation) => <DonationListItem {donation} />)}</ul> : <DashboardEmptyState title="Aún no tienes donaciones registradas" description="Cuando completes una donación aparecerá aquí. Explora las metas activas y elige cuál apoyar." actionHref="/" actionLabel="Ver metas" />}
+</section>

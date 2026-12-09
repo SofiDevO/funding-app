@@ -114,8 +114,8 @@ import Title from "@/components/shared/Title.astro";
         return;
       }
 
-      // Registration only creates donors: send them to the public home.
-      window.location.href = "/";
+      // Registration creates a donor session, so open the private donor dashboard.
+      window.location.href = "/dashboard/donations";
     } catch {
       showError("No se pudo conectar con el servidor.");
     }

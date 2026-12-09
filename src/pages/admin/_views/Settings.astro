@@ -1,5 +1,65 @@
 ---
+import Form from "@/components/shared/form/Form.astro";
+import FormInput from "@/components/shared/form/FormInput.astro";
+import { D1AuthRepository } from "@/infrastructure/database/auth.repository";
 
+const sessionUser = Astro.locals.user;
+const account = sessionUser?.role === "admin"
+  ? await new D1AuthRepository(Astro.locals.db).findAdminById(sessionUser.id)
+  : null;
+const avatar = account?.profilePicture ?? "/image/resources/default_user.avif";
 ---
 
-<h1>settings</h1>
+<section class="mx-auto flex w-full max-w-5xl flex-col gap-6 px-2 pb-10">
+  <header>
+    <p class="mb-2 text-sm text-violet-200/65">Preferencias de acceso</p>
+    <h1 class="text-3xl font-black text-white">Configuración de cuenta</h1>
+    <p class="mt-2 text-sm text-violet-100/65">Actualiza los datos de tu perfil de administrador.</p>
+  </header>
+
+  {account ? (
+    <div class="grid items-start gap-6 lg:grid-cols-2">
+      <section class="flex flex-col gap-4 rounded-2xl border border-amethyst-400/20 bg-amethyst-950/40 p-5">
+        <h2 class="text-lg font-bold text-amethyst-100">Perfil</h2>
+        <div class="flex items-center gap-4">
+          <img id="avatar-preview" src={avatar} alt={`Avatar de ${account.username}`} width="64" height="64" class="h-16 w-16 rounded-full border border-amethyst-400/30 object-cover" />
+          <label for="avatar-input" class="cursor-pointer text-sm font-semibold text-amethyst-300 hover:text-white">Cambiar foto</label>
+          <input id="avatar-input" type="file" accept="image/png,image/jpeg,image/webp,image/avif" class="sr-only" aria-label="Seleccionar una nueva foto de perfil" />
+        </div>
+        <p class="text-xs text-amethyst-200/70">PNG, JPG, WebP o AVIF. Máximo 2 MB.</p>
+        <p data-profile-message hidden role="alert" aria-live="polite" class="text-sm text-red-300"></p>
+
+        <Form
+          data-profile-form
+          data-profile-endpoint="/api/admin/settings/profile"
+          data-avatar-endpoint="/api/admin/settings/avatar"
+          data-initial-username={account.username}
+          data-initial-email={account.email}
+          submitLabel="Guardar perfil"
+          class="!bg-transparent !p-0 !shadow-none"
+        >
+          <FormInput name="username" type="text" label="Nombre de usuario" value={account.username} autocomplete="username" minlength="3" maxlength="30" />
+          <FormInput name="email" type="email" label="Correo electrónico" value={account.email} autocomplete="email" />
+          <FormInput name="currentPassword" type="password" label="Contraseña actual (para cambiar el correo)" required={false} autocomplete="current-password" />
+        </Form>
+      </section>
+
+      <section class="flex flex-col gap-4 rounded-2xl border border-amethyst-400/20 bg-amethyst-950/40 p-5">
+        <h2 class="text-lg font-bold text-amethyst-100">Cambiar contraseña</h2>
+        <p class="text-sm leading-6 text-violet-100/65">Se verificará la contraseña actual antes de guardar la nueva.</p>
+        <p data-password-message hidden role="alert" aria-live="polite" class="text-sm text-red-300"></p>
+        <Form data-password-form data-password-endpoint="/api/admin/settings/password" submitLabel="Cambiar contraseña" class="!bg-transparent !p-0 !shadow-none">
+          <FormInput name="currentPassword" type="password" label="Contraseña actual" autocomplete="current-password" minlength="8" />
+          <FormInput name="newPassword" type="password" label="Nueva contraseña" autocomplete="new-password" minlength="8" />
+          <FormInput name="confirmPassword" type="password" label="Confirmar nueva contraseña" autocomplete="new-password" minlength="8" />
+        </Form>
+      </section>
+    </div>
+  ) : (
+    <p role="alert" class="rounded-xl border border-rose-300/20 bg-rose-950/30 p-5 text-rose-100">
+      No se encontró el perfil de administrador asociado a esta sesión. <a href="/logout" class="underline">Vuelve a iniciar sesión.</a>
+    </p>
+  )}
+</section>
+
+<script src="@/components/shared/account-settings.ts"></script>

@@ -1,0 +1,22 @@
+---
+import type { AuthAccount } from "@/domain/interfaces/auth.repository";
+import type { DonorDashboard } from "@/domain/entities/donor-dashboard";
+import ProfileForm from "@/pages/account/_components/ProfileForm.astro";
+import PasswordForm from "@/pages/account/_components/PasswordForm.astro";
+import DonorPageHeader from "../_components/DonorPageHeader.astro";
+import ProfileChangeNotice from "../_components/ProfileChangeNotice.astro";
+
+interface Props { account: AuthAccount; dashboard: DonorDashboard; username: string; }
+const { account } = Astro.props as Props;
+---
+
+<div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
+  <DonorPageHeader eyebrow="Preferencias de acceso" title="Settings" description="Actualiza los datos de tu perfil de donante." />
+
+  <div class="grid items-start gap-6 lg:grid-cols-2">
+    <ProfileForm {account} />
+    <PasswordForm />
+  </div>
+
+  <ProfileChangeNotice />
+</div>

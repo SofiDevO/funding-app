@@ -1,0 +1,19 @@
+---
+import "../../admin/styles/dashboard.css";
+import DonorSideBar from "./DonorSideBar.astro";
+
+interface Props {
+  username: string;
+  avatar: string;
+  currentPath: string;
+}
+
+const { username, avatar, currentPath } = Astro.props;
+---
+
+<div class="dashboard-layout">
+  <DonorSideBar {username} {avatar} {currentPath} />
+  <main class="dashboard-main">
+    <slot />
+  </main>
+</div>

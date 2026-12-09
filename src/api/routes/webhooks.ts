@@ -48,6 +48,7 @@ webhooks.post("/stripe", async (c) => {
   // sumar a `goals.current_amount`.
   const credited = await new D1DonationRepository(c.get("db")).settle({
     goalId: order.goalId,
+    donorId: order.donorId,
     userName: order.userName,
     userEmail: order.userEmail,
     amount: order.amount,

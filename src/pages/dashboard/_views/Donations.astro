@@ -1,0 +1,16 @@
+---
+import type { DonorDashboard } from "@/domain/entities/donor-dashboard";
+import DonorPageHeader from "../_components/DonorPageHeader.astro";
+import DonationSummary from "../_components/DonationSummary.astro";
+import DonationHistory from "../_components/DonationHistory.astro";
+
+interface Props { dashboard: DonorDashboard; account: unknown; username: string; }
+const { dashboard, username } = Astro.props as Props;
+---
+
+<div class="mx-auto flex w-full max-w-6xl flex-col gap-7">
+  <DonorPageHeader eyebrow="Tu espacio de donante" title={`Hola, ${username}`} description="Consulta tus donaciones y el impacto de tu apoyo." actionHref="/" actionLabel="Explorar metas" />
+  <DonationSummary summary={dashboard.summary} />
+  <DonationHistory donations={dashboard.recentDonations} lastDonationAt={dashboard.summary.lastDonationAt} />
+  <p class="text-xs leading-5 text-violet-100/45">El total refleja pagos completados. Las donaciones realizadas con una cuenta se vinculan a tu perfil; las donaciones anónimas no aparecen en este panel.</p>
+</div>

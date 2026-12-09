@@ -1,0 +1,228 @@
+---
+interface MenuItem {
+  href: string;
+  label: string;
+  icon: string;
+}
+
+interface Props {
+  username: string;
+  avatar: string;
+  currentPath: string;
+}
+
+const { username, avatar, currentPath } = Astro.props;
+const menu: MenuItem[] = [
+  { href: "/dashboard/donations", label: "Donaciones", icon: "solar:hand-money-bold-duotone" },
+  { href: "/dashboard/comments", label: "Comentarios", icon: "solar:chat-round-dots-bold-duotone" },
+  { href: "/dashboard/snacks", label: "Snacks comprados", icon: "solar:cup-hot-bold-duotone" },
+  { href: "/dashboard/settings", label: "Settings", icon: "solar:settings-bold-duotone" },
+];
+---
+
+<aside id="dashboard-sidebar" class="sidebar active" data-sidebar>
+  <button
+    class="sidebar-toggle"
+    type="button"
+    data-sidebar-toggle
+    aria-controls="dashboard-sidebar"
+    aria-expanded="true"
+    aria-label="Replegar menú lateral"
+  >
+    <iconify-icon icon="akar-icons:panel-right" width="24" height="24" aria-hidden="true"></iconify-icon>
+  </button>
+
+  <!-- <a href="/" class="brand" aria-label="SofiDev, ir al inicio">
+    <img src="/image/logo.webp" alt="" width="34" height="34" />
+    <span>Sofi<span class="brand-accent">Dev</span></span>
+  </a> -->
+
+  <header class="profile-header">
+    <img src={avatar} alt={`Avatar de ${username}`} width="46" height="46" class="profile-avatar" />
+    <div class="profile-copy">
+      <span class="profile-name">{username}</span>
+      <span class="profile-role">Donante</span>
+    </div>
+  </header>
+
+  <nav class="sidebar-menu" aria-label="Menú de donante">
+    <ul>
+      {menu.map((item) => (
+        <li>
+          <a class:list={[
+            "menu-link",
+            item.href === currentPath ? "active" : "",
+          ]} href={item.href} aria-current={item.href === currentPath ? "page" : undefined}>
+            <iconify-icon icon={item.icon} width="20" height="20" aria-hidden="true"></iconify-icon>
+            <span class="menu-text">{item.label}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+
+  <footer class="sidebar-footer">
+    <a href="/logout" data-astro-reload data-astro-prefetch="false">
+      <iconify-icon icon="majesticons:logout" width="20" height="20" aria-hidden="true"></iconify-icon>
+      <span class="menu-text">Cerrar sesión</span>
+    </a>
+  </footer>
+</aside>
+
+<button class="mobile-menu-toggle" type="button" data-sidebar-toggle aria-controls="dashboard-sidebar" aria-expanded="false" aria-label="Abrir menú">
+  <iconify-icon icon="solar:hamburger-menu-linear" width="22" height="22" aria-hidden="true"></iconify-icon>
+  <span>Menú</span>
+</button>
+
+<style>
+  .sidebar {
+    grid-area: sidebar;
+    position: relative;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding: 0.75rem;
+    color: white;
+    background: rgba(27, 6, 61, 0.96);
+    border-right: 1px solid rgba(230, 224, 238, 0.08);
+    transition: transform 0.25s ease, width 0.25s ease;
+  }
+
+  .sidebar-toggle {
+    position: absolute;
+    top: 1rem;
+    right: -14px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 32px;
+    color: #a855f7;
+    background: #171321;
+    cursor: pointer;
+  }
+
+  .brand, .profile-header, .menu-link, .sidebar-footer a {
+    display: flex;
+    align-items: center;
+  }
+
+  .brand {
+    gap: 0.7rem;
+    min-height: 50px;
+    margin: 0 0.5rem 1rem;
+    color: white;
+    font-size: 1.1rem;
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  .brand img { border-radius: 0.5rem; }
+  .brand-accent { color: #67e8f9; }
+
+  .profile-header {
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 0.65rem 0.5rem 1.1rem;
+    margin-bottom: 0.5rem;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .profile-avatar {
+    width: 46px;
+    height: 46px;
+    flex: 0 0 auto;
+    border: 2px solid rgba(168,85,247,.7);
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .profile-copy { display:flex; min-width:0; flex-direction:column; }
+  .profile-name { overflow:hidden; color:#67e8f9; font-weight:700; text-overflow:ellipsis; }
+  .profile-role { color:rgba(237,233,254,.72); font-size:.75rem; }
+
+  .sidebar-menu { flex: 1; }
+  .sidebar-menu ul { display:flex; flex-direction:column; gap:.3rem; padding:0; margin:0; list-style:none; }
+  .menu-link {
+    gap:.8rem;
+    min-height:44px;
+    padding:.65rem .8rem;
+    border-radius:12px;
+    color:rgba(237,233,254,.78);
+    font-size:.9rem;
+    text-decoration:none;
+    transition:background .15s ease,color .15s ease;
+  }
+  .menu-link:hover { background:rgba(255,255,255,.06); color:white; }
+  .menu-link.active { color:#a5f3fc; background:rgba(167,139,250,.16); }
+  .sidebar-footer { padding-top:.75rem; border-top:1px solid rgba(255,255,255,.08); }
+  .sidebar-footer a { gap:.8rem; padding:.75rem .8rem; border-radius:12px; color:rgba(237,233,254,.7); font-size:.9rem; text-decoration:none; }
+  .sidebar-footer a:hover { color:white; background:rgba(255,255,255,.06); }
+  .mobile-menu-toggle { display:none; }
+  .sidebar:not(.active) .brand span,
+  .sidebar:not(.active) .profile-copy,
+  .sidebar:not(.active) .menu-text { display:none; }
+  .sidebar:not(.active) .brand,
+  .sidebar:not(.active) .profile-header,
+  .sidebar:not(.active) .menu-link,
+  .sidebar:not(.active) .sidebar-footer a { justify-content:center; }
+  .sidebar:not(.active) .brand { margin-left:0; margin-right:0; }
+  .sidebar:not(.active) .menu-link { padding-left:.5rem; padding-right:.5rem; }
+
+  @media (max-width: 768px) {
+    .sidebar {
+      position:fixed;
+      inset:0 auto 0 0;
+      width:min(82vw, 300px);
+      min-height:100dvh;
+      transform:translateX(-105%);
+      box-shadow:16px 0 36px rgba(0,0,0,.28);
+    }
+    .sidebar.active { transform:translateX(0); }
+    .sidebar-toggle { display:none; }
+    .sidebar:not(.active) .brand span,
+    .sidebar:not(.active) .profile-copy,
+    .sidebar:not(.active) .menu-text { display:initial; }
+    .mobile-menu-toggle {
+      position:fixed;
+      right:1rem;
+      bottom:1rem;
+      z-index:30;
+      display:flex;
+      align-items:center;
+      gap:.5rem;
+      padding:.8rem 1rem;
+      border:1px solid rgba(103,232,249,.3);
+      border-radius:999px;
+      color:#e0f2fe;
+      background:#24143c;
+      box-shadow:0 8px 30px rgba(0,0,0,.32);
+    }
+  }
+</style>
+
+<script is:inline>
+  function initDonorSidebar() {
+    const sidebar = document.querySelector("[data-sidebar]");
+    const toggles = document.querySelectorAll("[data-sidebar-toggle]");
+    if (!sidebar || toggles.length === 0) return;
+    if (window.innerWidth < 768) sidebar.classList.remove("active");
+    const sync = () => toggles.forEach((toggle) => {
+      const expanded = sidebar.classList.contains("active");
+      toggle.setAttribute("aria-expanded", String(expanded));
+      toggle.setAttribute("aria-label", expanded ? "Cerrar menú" : "Abrir menú");
+    });
+    sync();
+    toggles.forEach((toggle) => {
+      if (toggle.dataset.bound === "true") return;
+      toggle.dataset.bound = "true";
+      toggle.addEventListener("click", () => {
+        sidebar.classList.toggle("active");
+        sync();
+      });
+    });
+  }
+  document.addEventListener("astro:page-load", initDonorSidebar);
+  initDonorSidebar();
+</script>

@@ -23,6 +23,7 @@ export interface PaymentProvider {
     coverFees: boolean;
     userName: string;
     userEmail: string;
+    donorId?: string;
     origin: string;
   }): Promise<{ sessionId: string; url: string }>;
 
@@ -47,6 +48,8 @@ export interface PaymentProvider {
 export interface VerifiedOrder {
   /** Goal UUID sent in the checkout metadata. */
   goalId: string;
+  /** Authenticated donor id from signed Checkout metadata; null for guests. */
+  donorId: string | null;
   /** Name entered by the donor in Checkout (may be empty). */
   userName: string;
   /** Email entered by the donor in Checkout (may be empty). */

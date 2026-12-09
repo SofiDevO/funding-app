@@ -1,11 +1,14 @@
 ---
 import UserHeader from "./UserHeader.astro";
+import { D1AuthRepository } from "@/infrastructure/database/auth.repository";
 
-const { user } = Astro.locals
-
-const username = user?.username ?? "Admin";
+const user = Astro.locals.user;
+const account = user?.role === "admin"
+  ? await new D1AuthRepository(Astro.locals.db).findAdminById(user.id)
+  : null;
+const username = account?.username ?? user?.username ?? "Invitado";
 const role = user?.role ?? "admin";
-const avatar = "/image/resources/profile_square.jpg";
+const avatar = account?.profilePicture ?? "/image/resources/default_user.avif";
 
 ---
 
@@ -25,7 +28,7 @@ const avatar = "/image/resources/profile_square.jpg";
       height="24"
       style="color: rgb(130, 54, 230)"></iconify-icon>
   </button>
-  <UserHeader {...user} {avatar} />
+  <UserHeader {username} {avatar} {role} />
   <slot name="navmenu" />
   <footer class="sidebar-footer">
     <a href="/admin/settings">

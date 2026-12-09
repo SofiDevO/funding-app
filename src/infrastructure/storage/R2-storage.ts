@@ -32,6 +32,11 @@ export class R2Storage implements StorageService {
     return new URL(this.buildKey(imageKey), base).toString();
   }
 
+  async get(imageKey: string): Promise<R2ObjectBody | null> {
+    if (!imageKey.trim()) throw new Error("imageKey is required");
+    return this.bucket.get(this.buildKey(imageKey));
+  }
+
   private buildKey(imageKey: string): string {
     return `images/${imageKey}`;
   }

@@ -20,7 +20,7 @@ const goals = new Hono<AppEnv>();
 
 // POST
 
-goals.post("/", async (c) => {
+goals.post("/", requireAdmin, async (c) => {
   const body = await parseBody(c, goalSchema);
 
   const goal = await new CreateGoal(new D1GoalRepository(c.get("db"))).execute(

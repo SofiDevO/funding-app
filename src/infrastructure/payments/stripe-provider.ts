@@ -46,6 +46,7 @@ export class StripeProvider implements PaymentProvider {
     coverFees: boolean;
     userName: string;
     userEmail: string;
+    donorId?: string;
     origin: string;
   }): Promise<{ sessionId: string; url: string }> {
     const body = new URLSearchParams();
@@ -65,10 +66,16 @@ export class StripeProvider implements PaymentProvider {
     );
     body.set("cancel_url", params.origin);
 
-    // The donation form does not ask for an email; Stripe collects it during
-    // Checkout and returns it in `customer_details`. Only prefill when the
-    // caller already has it (e.g. a future logged-in donation flow).
-    if (params.userEmail) body.set("customer_email", params.userEmail);
+    // Authenticated donors arrive with the account email prefilled. Store the
+    // verified account identity in signed Checkout metadata as well: Checkout
+    // may let the customer edit the receipt email, but that must not unlink the
+    // donation from the logged-in donor's account.
+    if (params.donorId && params.userEmail) {
+      body.set("customer_email", params.userEmail);
+      body.set("metadata[donorId]", params.donorId);
+      body.set("metadata[donorEmail]", params.userEmail);
+      body.set("metadata[donorName]", params.userName);
+    }
 
     body.set("client_reference_id", params.goalId);
     body.set("metadata[goalId]", params.goalId);
@@ -182,11 +189,13 @@ export class StripeProvider implements PaymentProvider {
       valid: true,
       order: {
         goalId,
+        donorId: session.metadata?.donorId ?? null,
         userName:
+          session.metadata?.donorName ??
           session.customer_details?.name ??
-          session.customer_details?.email ??
-          "",
+          session.customer_details?.email ?? "",
         userEmail:
+          session.metadata?.donorEmail ??
           session.customer_details?.email ?? session.customer_email ?? "",
         amount: amountTotal / 100,
         intendedAmount: parseMetadataAmount(session.metadata?.intendedAmount),

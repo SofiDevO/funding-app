@@ -18,7 +18,7 @@ const { title, description, image, showHeader = true } = Astro.props as Props;
 const user = Astro.locals.user;
 
 // The donor dashboard does not exist yet; /account is its planned route.
-const dashboardHref = user?.role === "admin" ? "/admin" : "/account";
+const dashboardHref = user?.role === "admin" ? "/admin" : "/dashboard/donations";
 
 const menuItems = [
   { link: "/about", text: "About" },
@@ -27,7 +27,7 @@ const menuItems = [
 
 // El footer no se muestra en el panel de administración ni en los flujos de
 // autenticación o pago, donde la pantalla ocupa todo el alto.
-const hideFooter = /^\/(admin|login|register|thank-you)(\/|$)/.test(
+const hideFooter = /^\/(admin|dashboard|login|register|thank-you)(\/|$)/.test(
   Astro.url.pathname,
 );
 ---

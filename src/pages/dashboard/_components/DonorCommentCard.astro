@@ -1,0 +1,15 @@
+---
+import type { DonorDonation } from "@/domain/entities/donor-dashboard";
+import { formatCurrency, formatDate } from "@/lib/format";
+
+interface Props { donation: DonorDonation; }
+const { donation } = Astro.props;
+---
+
+<li class="rounded-2xl border border-white/10 bg-[#100d19]/80 p-5">
+  <div class="flex items-start justify-between gap-4">
+    <div><a href={`/goals/${donation.goalId}`} class="font-semibold text-white hover:text-cyan-200">{donation.goalTitle}</a><p class="mt-1 text-xs text-violet-100/55">{formatDate(donation.createdAt)}</p></div>
+    <span class="shrink-0 rounded-full bg-cyan-300/10 px-3 py-1 text-xs text-cyan-100">{formatCurrency(donation.amount)}</span>
+  </div>
+  {donation.message && <blockquote class="mt-5 border-l-2 border-violet-400/60 pl-4 text-sm leading-6 text-violet-100/80">{donation.message}</blockquote>}
+</li>

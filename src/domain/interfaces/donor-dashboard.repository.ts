@@ -1,0 +1,12 @@
+import type {
+  DonorContributionSummary,
+  DonorDonation,
+  DonorSnackPurchase,
+} from "@/domain/entities/donor-dashboard";
+
+/** Read-only data contract for one donor's private contribution dashboard. */
+export interface DonorDashboardRepository {
+  findContributionSummary(donorId: string): Promise<DonorContributionSummary>;
+  findRecentDonations(donorId: string, limit: number): Promise<DonorDonation[]>;
+  findRecentSnackPurchases(email: string, limit: number): Promise<DonorSnackPurchase[]>;
+}

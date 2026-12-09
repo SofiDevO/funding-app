@@ -14,6 +14,7 @@ export class CreateCheckout {
     coverFees: boolean;
     username?: string;
     userEmail?: string;
+    donorId?: string;
     origin: string;
   }): Promise<{ url: string } | null> {
     const goal = await this.goals.findById(data.goalId);
@@ -29,6 +30,7 @@ export class CreateCheckout {
       coverFees: data.coverFees,
       userName: data.username ?? "",
       userEmail: data.userEmail ?? "",
+      donorId: data.donorId,
       origin: data.origin,
     });
 

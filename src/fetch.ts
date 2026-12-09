@@ -20,6 +20,10 @@ import statsRoutes from "@/api/routes/stats";
 import donationsRoutes from "@/api/routes/donation";
 import messagesRoutes from "@/api/routes/messages";
 import webhooksRoutes from "@/api/routes/webhooks";
+import accountRoutes from "@/api/routes/account";
+import adminSettingsRoutes from "@/api/routes/admin-settings";
+import adminUploadRoutes from "@/api/routes/admin-upload";
+import mediaRoutes from "@/api/routes/media";
 
 const app = new Hono<AppEnv>();
 const workerEnv = env as Cloudflare.Env;
@@ -49,6 +53,10 @@ app.notFound((c) => {
 // app.route("/api/test", testRoutes);
 app.route("/api/goals", goalsRoutes);
 app.route("/api/auth", authRoutes);
+app.route("/api/account", accountRoutes);
+app.route("/api/admin/settings", adminSettingsRoutes);
+app.route("/api/admin/upload", adminUploadRoutes);
+app.route("/api/media", mediaRoutes);
 app.route("/api/twitch", twitchRoutes);
 app.route("/api/stats", statsRoutes);
 app.route("/api/donations", donationsRoutes);

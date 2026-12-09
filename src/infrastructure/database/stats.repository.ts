@@ -75,7 +75,8 @@ export class D1StatsRepository implements StatsRepository {
       `
         WITH completed AS (
           SELECT
-            LOWER(TRIM(user_email)) AS donor_key,
+            COALESCE('account:' || donor_id, 'anonymous:' || LOWER(TRIM(user_email))) AS donor_key,
+            donor_id,
             user_name,
             amount,
             created_at
@@ -93,9 +94,11 @@ export class D1StatsRepository implements StatsRepository {
         ),
         latest AS (
           SELECT donor_key, user_name
+                 , donor_id
           FROM (
             SELECT
               donor_key,
+              donor_id,
               user_name,
               ROW_NUMBER() OVER (
                 PARTITION BY donor_key
@@ -113,7 +116,7 @@ export class D1StatsRepository implements StatsRepository {
           t.last_donation_at
         FROM totals t
         JOIN latest l ON l.donor_key = t.donor_key
-        LEFT JOIN users u ON LOWER(u.email) = t.donor_key
+        LEFT JOIN users u ON u.id = l.donor_id
         ORDER BY t.total DESC, t.donation_count DESC, t.last_donation_at ASC
         LIMIT 1
       `,
@@ -173,7 +176,7 @@ export class D1StatsRepository implements StatsRepository {
           d.created_at
         FROM donations d
         JOIN goals g ON g.id = d.goal_id
-        LEFT JOIN users u ON LOWER(u.email) = LOWER(TRIM(d.user_email))
+        LEFT JOIN users u ON u.id = d.donor_id
         ORDER BY d.created_at DESC
         LIMIT ?
       `,
@@ -238,7 +241,7 @@ export class D1StatsRepository implements StatsRepository {
             NULL AS quantity,
             d.created_at
           FROM donations d
-          LEFT JOIN users u ON LOWER(u.email) = LOWER(TRIM(d.user_email))
+          LEFT JOIN users u ON u.id = d.donor_id
           WHERE d.message IS NOT NULL AND d.status = 'completed'
 
           UNION ALL

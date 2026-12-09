@@ -1,7 +1,6 @@
 ---
-import Title from "../Title.astro";
 import type { RecentMessage } from "@/domain/entities/admin-overview";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, formatDate } from "@/lib/format";
 
 interface Props {
   comments: RecentMessage[];
@@ -11,61 +10,210 @@ interface Props {
 const { comments, getTierColors } = Astro.props as Props;
 ---
 
-{comments.map((comment) => (
-  <article
-    class="comment-card flex flex-col gap-4 rounded-2xl border border-white/10 p-4 transition-colors"
-    style={`background:linear-gradient(90deg, rgba(16, 13, 25, 0.80), color-mix(in srgb, ${getTierColors(comment.amount)} 20%, rgba(16, 13, 25, 0.85))); border: .5px solid ${getTierColors(comment.amount)}
+<div data-comment-root class="contents">
+  {comments.map((comment) => (
+    <article
+      class="comment-card flex cursor-pointer flex-col gap-4 rounded-2xl border border-white/10 p-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+      style={`background:linear-gradient(90deg, rgba(16, 13, 25, 0.80), color-mix(in srgb, ${getTierColors(comment.amount)} 20%, rgba(16, 13, 25, 0.85))); border: .5px solid ${getTierColors(comment.amount)}
 
 `}
-  >
-    <div class="flex items-center justify-between gap-3">
-      <div class="flex min-w-0 items-center gap-2">
-        <div class="h-8 w-8 shrink-0 overflow-hidden rounded-full shadow-md">
-          <img
-            src={comment.profilePicture || "/image/resources/default_user.avif"}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            class="h-full w-full object-cover"
-          />
+      role="button"
+      tabindex="0"
+      aria-haspopup="dialog"
+      aria-label={`Ver el comentario completo de ${comment.userName}`}
+      data-comment-card
+      data-comment-author={comment.userName}
+      data-comment-message={comment.message}
+      data-comment-amount={formatCurrency(comment.amount)}
+      data-comment-date={formatDate(comment.createdAt)}
+    >
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-2">
+          <div class="h-8 w-8 shrink-0 overflow-hidden rounded-full shadow-md">
+            <img
+              class="h-full w-full object-cover"
+              src={comment.profilePicture ?? "/image/profile.png"}
+              alt=""
+              width="32"
+              height="32"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <span class="truncate text-sm font-semibold text-white">
+            @{comment.userName}
+          </span>
         </div>
-        <Title
-          as="h3"
-          class="truncate text-left text-xs font-bold text-white"
-          title={"@" + comment.userName}
-        />
+        <div class="flex shrink-0 items-center gap-2">
+          {comment.type === "tip" && (
+            <span class="rounded-full border border-amber-300/20 bg-amber-300/10 px-2.5 py-1 text-xs font-semibold text-amber-200">
+              {comment.productName}
+            </span>
+          )}
+          <span
+            class="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold tabular-nums"
+            style={`color: ${getTierColors(comment.amount)}`}
+          >
+            {formatCurrency(comment.amount)}
+          </span>
+        </div>
       </div>
+      <p class="comment-content text-pretty text-sm italic text-white text-ellipsis">
+        {comment.message}
+      </p>
+    </article>
+  ))}
 
-      <div class="flex shrink-0 items-center gap-2">
-        <span
-          class:list={[
-            "rounded-full border px-2.5 py-1 text-[0.65rem] font-bold lowercase",
-            comment.type === "tip"
-              ? "border-fuchsia-300/25 bg-fuchsia-300/10 text-fuchsia-200"
-              : "border-teal-300/25 bg-teal-300/10 text-teal-200",
-          ]}
+  <dialog
+    class="comment-dialog"
+    aria-label="Comentario completo"
+    data-comment-dialog
+  >
+    <div class="comment-dialog__panel">
+      <header class="comment-dialog__header">
+        <div class="min-w-0">
+          <h2 class="comment-dialog__author" data-comment-dialog-author></h2>
+          <p class="comment-dialog__meta" data-comment-dialog-meta></p>
+        </div>
+        <button
+          type="button"
+          class="comment-dialog__close"
+          aria-label="Cerrar comentario"
+          data-comment-dialog-close
         >
-          {comment.type}
-        </span>
-        <span
-          class="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold tabular-nums"
-          style={`color: ${getTierColors(comment.amount)}`}
-        >
-          {formatCurrency(comment.amount)}
-        </span>
-      </div>
+          ×
+        </button>
+      </header>
+      <p class="comment-dialog__message" data-comment-dialog-message></p>
     </div>
-    <p class="comment-content text-pretty text-sm italic text-white text-ellipsis">
-      {comment.message}
-    </p>
-  </article>
-))}
+  </dialog>
+</div>
 
 <style>
   .comment-content {
     white-space: nowrap;
     width: 230px;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+  .comment-dialog {
+    width: min(92vw, 34rem);
+    max-height: min(80vh, 32rem);
+    padding: 0;
+    border: 1px solid rgb(219 199 255 / 18%);
+    border-radius: 1.1rem;
+    color: #f7f2ff;
+    background: #171321;
+    box-shadow: 0 30px 80px rgb(0 0 0 / 55%);
+  }
+
+  .comment-dialog::backdrop {
+    background: rgb(9 6 15 / 72%);
+    backdrop-filter: blur(4px);
+  }
+
+  .comment-dialog__panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.25rem;
+  }
+
+  .comment-dialog__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .comment-dialog__author {
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 750;
+  }
+
+  .comment-dialog__meta {
+    margin-top: 0.2rem;
+    color: rgb(231 220 246 / 55%);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .comment-dialog__close {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid rgb(219 199 255 / 20%);
+    border-radius: 999px;
+    color: #e9dcff;
+    background: transparent;
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .comment-dialog__close:hover {
+    background: rgb(219 199 255 / 10%);
+  }
+
+  .comment-dialog__message {
+    overflow-y: auto;
+    color: rgb(247 242 255 / 90%);
+    font-size: 0.95rem;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
 </style>
+
+<script>
+  // One dialog per CommentCard root; cards fill it on click or keyboard.
+  function initCommentDialogs() {
+    document.querySelectorAll("[data-comment-root]").forEach((root) => {
+      if (!(root instanceof HTMLElement) || root.dataset.bound === "true") return;
+      root.dataset.bound = "true";
+
+      const dialog = root.querySelector<HTMLDialogElement>("[data-comment-dialog]");
+      if (!dialog) return;
+
+      const authorEl = dialog.querySelector<HTMLElement>("[data-comment-dialog-author]");
+      const metaEl = dialog.querySelector<HTMLElement>("[data-comment-dialog-meta]");
+      const messageEl = dialog.querySelector<HTMLElement>("[data-comment-dialog-message]");
+      const closeBtn = dialog.querySelector<HTMLButtonElement>("[data-comment-dialog-close]");
+
+      const open = (card: HTMLElement) => {
+        if (authorEl) authorEl.textContent = `@${card.dataset.commentAuthor ?? ""}`;
+        if (metaEl) {
+          metaEl.textContent = [card.dataset.commentAmount, card.dataset.commentDate]
+            .filter(Boolean)
+            .join(" · ");
+        }
+        if (messageEl) messageEl.textContent = card.dataset.commentMessage ?? "";
+        dialog.showModal();
+      };
+
+      root.querySelectorAll<HTMLElement>("[data-comment-card]").forEach((card) => {
+        card.addEventListener("click", () => open(card));
+        card.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          open(card);
+        });
+      });
+
+      closeBtn?.addEventListener("click", () => dialog.close());
+
+      // Clicking the backdrop targets the dialog element itself.
+      dialog.addEventListener("click", (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+    });
+  }
+
+  document.addEventListener("astro:page-load", initCommentDialogs);
+  initCommentDialogs();
+</script>

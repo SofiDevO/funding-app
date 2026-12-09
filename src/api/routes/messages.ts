@@ -3,6 +3,7 @@
 // endpoints quedan en /api/thank-you y /api/thank-you/message.
 
 import { Hono } from "hono";
+import { env } from "cloudflare:workers";
 
 import type { AppEnv } from "@/types/env";
 import { D1DonationRepository } from "@/infrastructure/database/donation.repository";
@@ -16,6 +17,8 @@ import { D1TipOrderRepository } from "@/infrastructure/database/tip-order.reposi
 import { SaveTipOrderMessage } from "@/application/use-cases/tips/save-order-message";
 import { D1MessageTriggerRepository } from "@/infrastructure/database/message-trigger.repository";
 import { optionalAuth } from "@/api/middleware/auth";
+import { PublishStreamAlert } from "@/application/use-cases/obs/publish-stream-alert";
+import { CloudflareAlertBroadcaster } from "@/infrastructure/realtime/cloudflare-alert-broadcaster";
 
 const messages = new Hono<AppEnv>();
 
@@ -66,14 +69,20 @@ messages.post("/thank-you/message", optionalAuth, async (c)=>{
             if (trigger.status !== "available") {
                 throw new ConflictError("Este mensaje ya fue utilizado");
             }
+            const streamResult = body.destination === "stream"
+                ? await new PublishStreamAlert(
+                    triggers,
+                    new CloudflareAlertBroadcaster(env.OBS_BROADCASTER),
+                  ).execute({ trigger, message: body.message })
+                : null;
             const saved = body.destination === "stream"
-                ? await triggers.queueForStream(trigger.id, sessionUser.id, body.message)
+                ? streamResult?.published === true
                 : await triggers.publishToWall(trigger.id, sessionUser.id, body.message);
             if (!saved) throw new ConflictError("Este mensaje ya fue utilizado");
             return c.json({
                 success: true,
                 status: body.destination === "stream" ? "queued" : "wall_only",
-                deliveredToStream: false,
+                deliveredToStream: streamResult?.delivered ?? 0,
             });
         }
     }

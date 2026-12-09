@@ -26,6 +26,7 @@ import adminUploadRoutes from "@/api/routes/admin-upload";
 import mediaRoutes from "@/api/routes/media";
 import adminTipsRoutes from "@/api/routes/admin-tips";
 import tipsRoutes from "@/api/routes/tips";
+import obsRoutes from "@/api/routes/obs";
 
 const app = new Hono<AppEnv>();
 const workerEnv = env as Cloudflare.Env;
@@ -65,6 +66,7 @@ app.route("/api/twitch", twitchRoutes);
 app.route("/api/stats", statsRoutes);
 app.route("/api/donations", donationsRoutes);
 app.route("/api/webhooks", webhooksRoutes);
+app.route("/api/obs", obsRoutes);
 // Thank-you message endpoint
 app.route("/api", messagesRoutes);
 app.use(sessions());

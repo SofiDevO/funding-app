@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { env } from "cloudflare:workers";
 import type { AuthAccount } from "@/domain/interfaces/auth.repository";
 import { ChangePassword } from "@/application/use-cases/auth/change-password";
 import { UpdateProfile } from "@/application/use-cases/auth/update-profile";
@@ -6,6 +7,8 @@ import { Pbkdf2PasswordHasher } from "@/infrastructure/auth/pbkdf2-password-hash
 import { D1AuthRepository } from "@/infrastructure/database/auth.repository";
 import { D1MessageTriggerRepository } from "@/infrastructure/database/message-trigger.repository";
 import { ConflictError, NotFoundError, UnauthorizedError } from "@/api/errors/http-error";
+import { PublishStreamAlert } from "@/application/use-cases/obs/publish-stream-alert";
+import { CloudflareAlertBroadcaster } from "@/infrastructure/realtime/cloudflare-alert-broadcaster";
 import { avatarUploadBodyLimit, uploadProfileAvatar } from "@/api/lib/avatar-upload";
 import { isUniqueConstraintError } from "@/api/lib/d1-errors";
 import { issueSession } from "@/api/lib/session";
@@ -103,8 +106,14 @@ account.post("/message-triggers/:id/publish", async (c) => {
     throw new ConflictError("Este mensaje ya fue utilizado");
   }
 
+  const streamResult = body.destination === "stream"
+    ? await new PublishStreamAlert(
+        repository,
+        new CloudflareAlertBroadcaster(env.OBS_BROADCASTER),
+      ).execute({ trigger, message: body.message })
+    : null;
   const updated = body.destination === "stream"
-    ? await repository.queueForStream(id, donorId, body.message)
+    ? streamResult?.published === true
     : await repository.publishToWall(id, donorId, body.message);
   if (!updated) throw new ConflictError("Este mensaje ya fue utilizado");
 
@@ -112,7 +121,7 @@ account.post("/message-triggers/:id/publish", async (c) => {
   return c.json({
     success: true,
     status: body.destination === "stream" ? "queued" : "wall_only",
-    deliveredToStream: false,
+    deliveredToStream: streamResult?.delivered ?? 0,
   });
 });
 

@@ -1,4 +1,5 @@
 import type { Goal } from "@/domain/entities/goal";
+import { confirmDialog } from "@/components/shared/confirm-dialog";
 
 /**
  * Logica cliente del formulario de metas (GoalForm.astro).
@@ -163,6 +164,61 @@ function bindGoalForm(shell: HTMLElement): void {
 
   let coverObjectUrl: string | null = null;
   let galleryObjectUrls: string[] = [];
+  // Files accumulate across selections; the file input is cleared after each
+  // change so picking one image does not replace the previous ones.
+  let pendingGalleryFiles: File[] = [];
+
+  const fileId = (file: File): string =>
+    `${file.name}:${file.size}:${file.lastModified}`;
+
+  function keptGalleryCount(): number {
+    const current = (shell.querySelector<HTMLInputElement>("[data-gallery-urls]")?.value ?? "")
+      .split("\n")
+      .filter(Boolean).length;
+    const removed = shell.querySelectorAll("[data-gallery-remove]:checked").length;
+    return Math.max(0, current - removed);
+  }
+
+  function renderPendingGallery(): void {
+    for (const url of galleryObjectUrls) URL.revokeObjectURL(url);
+    galleryObjectUrls = [];
+    galleryNew?.replaceChildren();
+
+    pendingGalleryFiles.forEach((file, index) => {
+      const url = URL.createObjectURL(file);
+      galleryObjectUrls.push(url);
+
+      const figure = document.createElement("figure");
+      figure.className = "overflow-hidden rounded-md border border-slate-300 bg-white";
+
+      const image = document.createElement("img");
+      image.src = url;
+      image.alt = file.name;
+      image.className = "h-20 w-28 object-cover";
+
+      const caption = document.createElement("figcaption");
+      caption.textContent = `${index + 1}. ${file.name}`;
+      caption.title = file.name;
+      caption.className =
+        "max-w-28 truncate border-t border-slate-200 px-2 py-1 text-xs text-slate-600";
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Quitar";
+      remove.setAttribute("aria-label", `Quitar imagen nueva ${index + 1}: ${file.name}`);
+      remove.className =
+        "w-full border-t border-slate-200 px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50";
+      remove.addEventListener("click", () => {
+        pendingGalleryFiles.splice(index, 1);
+        renderPendingGallery();
+      });
+
+      figure.appendChild(image);
+      figure.appendChild(caption);
+      figure.appendChild(remove);
+      galleryNew?.appendChild(figure);
+    });
+  }
 
   function clearFeedback(): void {
     if (errorBox) {
@@ -210,34 +266,26 @@ function bindGoalForm(shell: HTMLElement): void {
   });
 
   galleryInput?.addEventListener("change", () => {
-    for (const url of galleryObjectUrls) URL.revokeObjectURL(url);
-    galleryObjectUrls = [];
-    galleryNew?.replaceChildren();
+    const selected = Array.from(galleryInput.files ?? []);
+    // Clear immediately: the next selection appends instead of replacing.
+    galleryInput.value = "";
+    if (selected.length === 0) return;
 
-    const files = Array.from(galleryInput.files ?? []);
-
-    for (const file of files) {
-      const url = URL.createObjectURL(file);
-      galleryObjectUrls.push(url);
-
-      const figure = document.createElement("figure");
-      figure.className = "overflow-hidden rounded-md border border-slate-300 bg-white";
-
-      const image = document.createElement("img");
-      image.src = url;
-      image.alt = file.name;
-      image.className = "h-20 w-28 object-cover";
-
-      const caption = document.createElement("figcaption");
-      caption.textContent = file.name;
-      caption.title = file.name;
-      caption.className =
-        "max-w-28 truncate border-t border-slate-200 px-2 py-1 text-xs text-slate-600";
-
-      figure.appendChild(image);
-      figure.appendChild(caption);
-      galleryNew?.appendChild(figure);
+    const seen = new Set(pendingGalleryFiles.map(fileId));
+    for (const file of selected) {
+      const id = fileId(file);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      pendingGalleryFiles.push(file);
     }
+
+    const available = MAX_GALLERY - keptGalleryCount();
+    if (pendingGalleryFiles.length > available) {
+      pendingGalleryFiles = pendingGalleryFiles.slice(0, Math.max(0, available));
+      showError(`La galería admite como máximo ${MAX_GALLERY} imágenes.`);
+    }
+
+    renderPendingGallery();
   });
 
   form.addEventListener("submit", async (event) => {
@@ -266,7 +314,7 @@ function bindGoalForm(shell: HTMLElement): void {
         ).map((input) => Number.parseInt(input.value, 10)),
       );
       const gallery = payload.gallery.filter((_, index) => !removedIndices.has(index));
-      const newFiles = Array.from(galleryInput?.files ?? []);
+      const newFiles = pendingGalleryFiles;
 
       if (gallery.length + newFiles.length > MAX_GALLERY) {
         showError(`La galería admite como máximo ${MAX_GALLERY} imágenes.`);
@@ -312,9 +360,12 @@ function bindGoalForm(shell: HTMLElement): void {
   deleteButton?.addEventListener("click", async () => {
     if (!isEdit || !goalId) return;
 
-    const confirmed = window.confirm(
-      "¿Eliminar esta meta? Esta acción no se puede deshacer.",
-    );
+    const confirmed = await confirmDialog({
+      title: "Eliminar meta",
+      message: "¿Eliminar esta meta? Esta acción no se puede deshacer.",
+      confirmLabel: "Eliminar",
+      danger: true,
+    });
     if (!confirmed) return;
 
     clearFeedback();

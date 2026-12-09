@@ -11,12 +11,15 @@ import Banner from "./__components/Banner.astro";
 import DonationCard from "./__components/DonationCard.astro";
 
 const goalId = Astro.params.id;
-const goal = goalId
+const found = goalId
   ? await new GetGoalById(new D1GoalRepository(Astro.locals.db)).execute(goalId)
   : null;
-if(!goal || goal.status === "draft"){
-  Astro.response.status = 404;
-}
+// Drafts and paused goals are not public; completed ones stay readable.
+const goal =
+  found && (found.status === "active" || found.status === "completed")
+    ? found
+    : null;
+if (!goal) Astro.response.status = 404;
 
 export const prerender = false;
 

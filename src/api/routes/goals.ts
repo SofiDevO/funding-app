@@ -7,6 +7,10 @@ import { D1DonationRepository } from "@/infrastructure/database/donation.reposit
 import { ConflictError, NotFoundError } from "../errors/http-error";
 import { parseBody, parseParam } from "../middleware/validate";
 import { requireAdmin } from "../middleware/auth";
+import {
+  deleteUnreferencedImages,
+  goalImageUrls,
+} from "../lib/r2-cleanup";
 
 import { GetGoals } from "@/application/use-cases/goals/get";
 import { GetGoalById } from "@/application/use-cases/goals/get-by-id";
@@ -36,13 +40,22 @@ goals.post("/", requireAdmin, async (c) => {
 goals.put("/:id", requireAdmin, async (c) => {
   const id = parseParam(c, "id", z.uuid());
   const body = await parseBody(c, goalUpdateSchema);
+  const repository = new D1GoalRepository(c.get("db"));
 
-  const goal = await new updateGoal(new D1GoalRepository(c.get("db"))).execute(
-    id,
-    body,
+  // Read before writing: these are the URLs that may become unreferenced.
+  const previous = await repository.findById(id);
+  if (!previous) throw new NotFoundError("Goal not found");
+
+  const goal = await new updateGoal(repository).execute(id, body);
+  if (!goal) throw new NotFoundError("Goal not found");
+
+  const keptUrls = new Set([goal.imageUrl, ...goal.gallery]);
+  const removedUrls = [previous.imageUrl, ...previous.gallery].filter(
+    (url) => !keptUrls.has(url),
   );
 
-  if (!goal) throw new NotFoundError("Goal not found");
+  // D1 already committed; a failed R2 cleanup must not fail the request.
+  await deleteUnreferencedImages(c.get("r2"), removedUrls);
 
   return c.json({ goal });
 });
@@ -51,15 +64,23 @@ goals.put("/:id", requireAdmin, async (c) => {
 
 goals.delete("/:id", requireAdmin, async (c) => {
   const id = parseParam(c, "id", z.uuid());
+  const repository = new D1GoalRepository(c.get("db"));
+  const previous = await repository.findById(id);
 
   const result = await new DeleteGoal(
-    new D1GoalRepository(c.get("db")),
+    repository,
     new D1DonationRepository(c.get("db")),
   ).execute(id);
 
-  if (result === "not-found") throw new NotFoundError("Goal not fund");
+  if (result === "not-found") throw new NotFoundError("Meta no encontrada");
   if (result === "has-donations")
-    throw new ConflictError("Cant delete onation that has donations");
+    throw new ConflictError("No se puede eliminar una meta con donaciones");
+
+  // The row is gone; clean its images afterwards.
+  if (previous) {
+    await deleteUnreferencedImages(c.get("r2"), goalImageUrls(previous));
+  }
+
   return c.body(null, 204);
 });
 
@@ -91,7 +112,10 @@ goals.get("/:id", async (c) => {
   const useCase = new GetGoalById(new D1GoalRepository(c.get("db")));
   const goal = await useCase.execute(id);
 
-  if (!goal || goal.status === "draft") {
+  if (
+    !goal ||
+    (goal.status !== "active" && goal.status !== "completed")
+  ) {
     throw new NotFoundError("Goal not found");
   }
   c.header("Cache-Control", "public, max-age=30");

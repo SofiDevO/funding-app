@@ -2,10 +2,11 @@
 // import GoalData from "@/data/goals.json";
 
 import { D1GoalRepository } from "@/infrastructure/database/goal.repository";
-import { GetGoals } from "@/application/use-cases/goals/get";
+import { GetAdminGoals } from "@/application/use-cases/goals/get-admin";
 
-const goals = await new GetGoals(new D1GoalRepository(Astro.locals.db)).execute();
-
+const goals = await new GetAdminGoals(
+  new D1GoalRepository(Astro.locals.db),
+).execute();
 
 const statuses: Record<string, { label: string; className: string }> = {
   active: { label: "Activa", className: "status-active" },
@@ -14,25 +15,29 @@ const statuses: Record<string, { label: string; className: string }> = {
   paused: { label: "Pausada", className: "status-paused" },
 };
 
-
 const currency = new Intl.NumberFormat("es-MX", {
   style: "currency",
   currency: "MXN",
   maximumFractionDigits: 0,
 });
-
-
 ---
 
 <main class="flex flex-col w-full h-full max-w-300">
   <div class="flex items-center justify-end w-full py-2 px-4">
     <a
       href={"/admin/goals/new"}
-      class="bg-amethyst-600 hover:bg-amethyst-900 text-white font-bold py-2 px-4 rounded-sm"
+      class="flex items-center gap-1 text-sm bg-amethyst-600 hover:bg-amethyst-900 text-white font-bold py-1 px-2 rounded-sm capitalize transition-colors"
     >
-      Nueva meta
+      AGREGAR
+      <iconify-icon
+        icon="material-symbols:add-circle-outline-rounded"
+        width="16"
+        height="16"
+        class="ml-1"
+      ></iconify-icon>
     </a>
   </div>
+  <p class="goals-feedback" data-goals-feedback role="alert" hidden></p>
   <section class="goals-table-section" aria-label="Metas">
     <div
       class="table-scroll"
@@ -46,52 +51,136 @@ const currency = new Intl.NumberFormat("es-MX", {
             <th scope="col">Meta</th>
             <th scope="col">Recaudación</th>
             <th scope="col">Estado</th>
-            <th scope="col"><span class="visually-hidden">Acciones</span></th>
+            <th scope="col">
+              <span class="visually-hidden">Acciones</span>
+            </th>
           </tr>
         </thead>
         <tbody>
-          {
-            goals.map((goal) => {
-              const status = statuses[goal.status] ?? {
-                label: goal.status,
-                className: "status-unknown",
-              };
-              const raised = goal.currentAmount ?? 0;
-              return (
-                <tr>
-                  <td>
-                    <div class="goal-cell">
-                      <img src={goal.imageUrl} alt="" class="goal-image" />
-                      <div class="goal-copy">
-                        <strong>{goal.title}</strong>
-                        <span>{goal.excerpt}</span>
-                      </div>
+          {goals.map((goal) => {
+            const status = statuses[goal.status] ?? {
+              label: goal.status,
+              className: "status-unknown",
+            };
+            const raised = goal.currentAmount ?? 0;
+            return (
+              <tr>
+                <td>
+                  <div class="goal-cell">
+                    <img src={goal.imageUrl} alt="" class="goal-image" />
+                    <div class="goal-copy">
+                      <strong>{goal.title}</strong>
+                      <span>{goal.excerpt}</span>
                     </div>
-                  </td>
-                  <td>
-                    <div class="funding-cell">
-                      <strong>{currency.format(raised)}</strong>
-                      <span>de {currency.format(goal.targetAmount)}</span>
-                    </div>
-                  </td>
-                  <td>
-                    <span class={`status-tag ${status.className}`}>
-                      {status.label}
-                    </span>
-                  </td>
-                  <td class="action-cell">
+                  </div>
+                </td>
+                <td>
+                  <div class="funding-cell">
+                    <strong>{currency.format(raised)}</strong>
+                    <span>de {currency.format(goal.targetAmount)}</span>
+                  </div>
+                </td>
+                <td>
+                  <span class={`status-tag ${status.className}`}>
+                    {status.label}
+                  </span>
+                </td>
+                <td class="action-cell">
+                  <div class="action-group">
                     <a class="goal-link" href={`/admin/goals/id/${goal.id}`}>
-                      Editar
+                      <iconify-icon
+                        icon="andrsrxn:field-edit"
+                        width="16"
+                        height="16"
+                        class="ml-1"
+                      ></iconify-icon>
                     </a>
-                  </td>
-                </tr>
-              );
-            })
-          }
+                    <button
+                      type="button"
+                      class="goal-delete"
+                      data-goal-delete
+                      data-goal-id={goal.id}
+                      data-goal-title={goal.title}
+                    >
+                      <iconify-icon
+                        icon="ant-design:delete-twotone"
+                        width="16"
+                        height="16"
+                        class="ml-1"
+                      ></iconify-icon>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
   </section>
+
+  <script>
+    import { confirmDialog } from "@/components/shared/confirm-dialog";
+
+    const feedback = document.querySelector<HTMLElement>(
+      "[data-goals-feedback]",
+    );
+
+    function showFeedback(message: string): void {
+      if (!feedback) return;
+      feedback.textContent = message;
+      feedback.hidden = false;
+    }
+
+    document
+      .querySelectorAll<HTMLButtonElement>("[data-goal-delete]")
+      .forEach((button) => {
+        button.addEventListener("click", async () => {
+          const id = button.dataset.goalId;
+          if (!id) return;
+
+          const title = button.dataset.goalTitle ?? "esta meta";
+          const confirmed = await confirmDialog({
+            title: "Eliminar meta",
+            message: `¿Eliminar "${title}"? Esta acción no se puede deshacer.`,
+            confirmLabel: "Eliminar",
+            danger: true,
+          });
+          if (!confirmed) return;
+
+          button.disabled = true;
+          button.textContent = "Eliminando...";
+
+          try {
+            const response = await fetch(`/api/goals/${id}`, {
+              method: "DELETE",
+            });
+
+            if (response.ok) {
+              button.closest("tr")?.remove();
+              if (feedback) feedback.hidden = true;
+              return;
+            }
+
+            const body = (await response.json().catch(() => null)) as {
+              error?: unknown;
+            } | null;
+            showFeedback(
+              typeof body?.error === "string"
+                ? body.error
+                : `No se pudo eliminar la meta (HTTP ${response.status}).`,
+            );
+          } catch {
+            showFeedback(
+              "No se pudo conectar con el servidor. Intenta de nuevo.",
+            );
+          } finally {
+            button.disabled = false;
+            button.textContent = "Eliminar";
+          }
+        });
+      });
+  </script>
 
   <style is:inline>
     .goals-table-section {
@@ -103,7 +192,14 @@ const currency = new Intl.NumberFormat("es-MX", {
       overflow-x: auto;
       border: 1px solid rgb(148 163 184 / 30%);
       border-radius: 0.75rem;
-      background: rgb(248 250 252 / 96%);
+      box-shadow: 1px 0px 3px 0px #9e60cf7d;
+      background:
+        radial-gradient(
+          120% 140% at 0% 0%,
+          rgb(170 104 223 / 16%),
+          transparent 55%
+        ),
+        rgb(12 9 18 / 78%);
       scrollbar-color: var(--color-amethyst-400) transparent;
     }
 
@@ -116,15 +212,15 @@ const currency = new Intl.NumberFormat("es-MX", {
       width: 100%;
       min-width: 720px;
       border-collapse: collapse;
-      color: rgb(30 41 59);
+      color: rgb(0, 211, 140);
       text-align: left;
     }
 
     .goals-table th {
       padding: 0.9rem 1rem;
       border-bottom: 1px solid rgb(148 163 184 / 35%);
-      background: rgb(241 245 249);
-      color: rgb(71 85 105);
+      /* background: rgb(47, 0, 92); */
+      color: rgb(3, 241, 142);
       font-size: 0.75rem;
       font-weight: 700;
       letter-spacing: 0.04em;
@@ -142,7 +238,7 @@ const currency = new Intl.NumberFormat("es-MX", {
     }
 
     .goals-table tbody tr:hover {
-      background: rgb(237 233 254 / 35%);
+      background: rgba(57, 48, 97, 0.35);
     }
 
     .goal-cell {
@@ -169,14 +265,14 @@ const currency = new Intl.NumberFormat("es-MX", {
 
     .goal-copy strong,
     .funding-cell strong {
-      color: rgb(30 41 59);
+      color: rgb(115, 155, 219);
       font-size: 0.9rem;
       font-weight: 700;
     }
 
     .goal-copy span,
     .funding-cell span {
-      color: rgb(100 116 139);
+      color: rgb(147, 171, 204);
       font-size: 0.8rem;
     }
 
@@ -220,6 +316,58 @@ const currency = new Intl.NumberFormat("es-MX", {
       text-align: right;
     }
 
+    .action-group {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+    }
+
+    .goal-delete {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 2.25rem;
+      padding: 0.35rem 0.7rem;
+      border: 1px solid rgb(190 18 60 / 35%);
+      border-radius: 0.4rem;
+      background: rgba(242, 2, 18, 0.299);
+      color: rgb(227, 3, 59);
+      font-size: 0.8rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition:
+        background-color 150ms ease,
+        color 150ms ease;
+    }
+
+    .goal-delete:hover:not(:disabled) {
+      background: rgb(190 18 60);
+      color: white;
+    }
+
+    .goal-delete:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .goal-delete:focus-visible {
+      outline: 2px solid rgb(190 18 60);
+      outline-offset: 3px;
+    }
+
+    .goals-feedback {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      border: 1px solid rgb(190 18 60 / 30%);
+      border-radius: 0.5rem;
+      background: rgb(255 241 242);
+      color: rgb(159 18 57);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
     .goal-link {
       display: inline-flex;
       align-items: center;
@@ -227,8 +375,9 @@ const currency = new Intl.NumberFormat("es-MX", {
       min-height: 2.25rem;
       padding: 0.45rem 0.8rem;
       border-radius: 0.4rem;
-      background: var(--color-amethyst-950);
-      color: white;
+      background: rgba(1, 243, 1, 0.129);
+      color: rgb(58, 249, 4);
+      border: 1px solid rgb(26, 120, 0);
       font-size: 0.8rem;
       font-weight: 700;
       text-decoration: none;
@@ -237,7 +386,7 @@ const currency = new Intl.NumberFormat("es-MX", {
     }
 
     .goal-link:hover {
-      background: var(--color-amethyst-800);
+      background: rgba(26, 120, 0, 0.579);
     }
 
     .goal-link:focus-visible {

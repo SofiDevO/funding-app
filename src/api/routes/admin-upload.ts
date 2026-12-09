@@ -64,7 +64,15 @@ adminUpload.post(
     const storage = c.get("r2");
     await storage.upload(key, buffer, file.type);
 
-    return c.json({ url: storage.getUrl(key), key }, 201);
+    // Local dev R2 is not reachable through the public bucket URL; serve it
+    // from this Worker instead. Production keeps the direct R2/CDN URL.
+    const origin = new URL(c.req.url);
+    const isLocal = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(
+      origin.hostname,
+    );
+    const url = isLocal ? `/api/media/images/${key}` : storage.getUrl(key);
+
+    return c.json({ url, key }, 201);
   },
 );
 

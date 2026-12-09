@@ -72,6 +72,19 @@ export interface GoalRepository {
     findAll(): Promise<Goal[]>;
 
     /**
+     * Returns every goal regardless of `status`, for the admin panel.
+     *
+     * Unlike {@link findAll}, this query does not filter by publication state:
+     * administrators need to find drafts, paused and completed goals to edit,
+     * publish or retire them. Public pages must keep using {@link findAll} /
+     * {@link findCompleted}.
+     *
+     * @returns A promise that resolves to all {@link Goal} entities ordered by
+     *          creation date (newest first). Returns `[]` when the table is empty.
+     */
+    findAllForAdmin(): Promise<Goal[]>;
+
+    /**
      * Returns all goals with `status = 'completed'` from the D1 `goals` table.
      *
      * Used by the home page to render the community achievements section.

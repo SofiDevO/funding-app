@@ -25,6 +25,9 @@ const [goals, completedGoals] = await Promise.all([
       class="flex flex-col w-full h-ful gap-4 items-center justify-center"
     >
       <Title as="h2" title="Metas activas" isGradient={true} />
+      <span class="max-w-2xl text-center text-xs text-amethyst-100/60">
+       Sin sesión de donante, Stripe te pedirá un correo y la donación no se asociará a una cuenta.
+      </span>
       <div class="grid-container">
         {goals.map((goal) => (
           <GoalsCard

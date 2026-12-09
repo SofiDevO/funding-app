@@ -1,3 +1,5 @@
+import { confirmDialog } from "@/components/shared/confirm-dialog";
+
 type TipStatus = "active" | "inactive";
 
 interface TipPayload {
@@ -204,9 +206,13 @@ function bindTipForm(shell: HTMLElement): void {
   deleteButton?.addEventListener("click", async () => {
     if (!isEdit || !tipId) return;
 
-    const confirmed = window.confirm(
-      "¿Eliminar este tip? Si tiene pedidos vinculados, cambia su estado a inactivo.",
-    );
+    const confirmed = await confirmDialog({
+      title: "Eliminar tip",
+      message:
+        "¿Eliminar este tip? Si tiene pedidos vinculados, cambia su estado a inactivo.",
+      confirmLabel: "Eliminar",
+      danger: true,
+    });
     if (!confirmed) return;
 
     clearFeedback();

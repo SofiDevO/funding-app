@@ -76,8 +76,8 @@ export class D1DonationRepository implements DonationRepository {
       this.db
         .prepare(
           `
-            INSERT INTO donations (id, goal_id, donor_id, user_name, user_email, amount, payment_method, payment_id, status)
-            VALUES (?, ?, ?, ?, ?, ?, 'stripe', ?, 'pending')
+            INSERT INTO donations (id, goal_id, donor_id, user_name, user_email, amount, credited, payment_method, payment_id, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'stripe', ?, 'pending')
             ON CONFLICT(payment_id) DO NOTHING
           `,
         )
@@ -88,6 +88,7 @@ export class D1DonationRepository implements DonationRepository {
           data.userName,
           data.userEmail,
           data.amount,
+          data.credited,
           data.paymentId,
         ),
       this.db

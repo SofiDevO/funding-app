@@ -7,8 +7,11 @@ interface TriggerRow {
   source_type: MessageTrigger["sourceType"];
   source_id: string;
   donor_id: string;
+  donor_name: string;
   source_title: string;
   source_image: string | null;
+  amount: number;
+  quantity: number | null;
   message: string | null;
   status: MessageTrigger["status"];
   created_at: string;
@@ -20,10 +23,19 @@ const TRIGGER_SELECT = `
          CASE WHEN mt.donation_id IS NOT NULL THEN 'goal' ELSE 'tip' END AS source_type,
          COALESCE(mt.donation_id, mt.tip_order_id) AS source_id,
          mt.donor_id,
+         COALESCE(
+           NULLIF(TRIM(u.username), ''),
+           NULLIF(TRIM(d.user_name), ''),
+           NULLIF(TRIM(o.user_name), ''),
+           'Donante'
+         ) AS donor_name,
          COALESCE(g.title, t.product_name) AS source_title,
          COALESCE(g.image_url, t.product_image) AS source_image,
+         ROUND(COALESCE(d.credited, d.amount, o.total), 2) AS amount,
+         o.quantity AS quantity,
          mt.message, mt.status, mt.created_at, mt.used_at
   FROM message_triggers mt
+  LEFT JOIN users u ON u.id = mt.donor_id
   LEFT JOIN donations d ON d.id = mt.donation_id
   LEFT JOIN goals g ON g.id = d.goal_id
   LEFT JOIN tip_orders o ON o.id = mt.tip_order_id
@@ -35,8 +47,11 @@ function mapTrigger(row: TriggerRow): MessageTrigger {
     sourceType: row.source_type,
     sourceId: row.source_id,
     donorId: row.donor_id,
+    donorName: row.donor_name,
     sourceTitle: row.source_title,
     sourceImage: row.source_image,
+    amount: row.amount,
+    quantity: row.quantity,
     message: row.message,
     status: row.status,
     createdAt: row.created_at,

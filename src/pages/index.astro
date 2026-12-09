@@ -25,52 +25,59 @@ const [goals, completedGoals] = await Promise.all([
       class="flex flex-col w-full h-ful gap-4 items-center justify-center"
     >
       <Title as="h2" title="Metas activas" isGradient={true} />
-      <span class="max-w-2xl text-center text-xs text-amethyst-100/60">
-       Sin sesión de donante, Stripe te pedirá un correo y la donación no se asociará a una cuenta.
-      </span>
-      <div class="grid-container">
-        {goals.map((goal) => (
-          <GoalsCard
-            id={goal.id}
-            title={goal.title}
-            excerpt={goal.excerpt}
-            targetAmount={goal.targetAmount}
-            currentAmount={goal.currentAmount ?? 0}
-            image={goal.imageUrl ?? "/image/goal.png"}
-            status={goal.status}
-          />
-        ))}
-      </div>
-    </section>
-    <section class="flex flex-col items-center justify-center w-full h-full">
-      <TipsCarousel server:defer />
-    </section>
-
-    {
-      completedGoals.length > 0 && (
-        <section
-          id="logros"
-          class="mt-16 flex w-full flex-col items-center justify-center gap-4"
-        >
-          <Title as="h2" title="Metas completadas" isGradient={true} />
-          <p class="max-w-2xl text-center text-amethyst-100/60">
-            Logros que la comunidad ya hizo posibles.
-          </p>
-          <div class="completed-grid">
-            {completedGoals.map((goal) => (
-              <CompletedGoalCard
+      {goals.length > 0 ? (
+        <>
+          <span class="max-w-2xl text-center text-xs text-amethyst-100/60">
+            Sin sesión de donante, Stripe te pedirá un correo y la donación no
+            se asociará a una cuenta.
+          </span>
+          <div class="grid-container">
+            {goals.map((goal) => (
+              <GoalsCard
                 id={goal.id}
                 title={goal.title}
                 excerpt={goal.excerpt}
                 targetAmount={goal.targetAmount}
                 currentAmount={goal.currentAmount ?? 0}
-                image={goal.imageUrl}
+                image={goal.imageUrl ?? "/image/goal.png"}
+                status={goal.status}
               />
             ))}
           </div>
-        </section>
-      )
-    }
+        </>
+      ) : (
+        <p class="max-w-2xl text-center text-sm text-amethyst-100/60">
+          Todavía no hay metas activas. Vuelve pronto.
+        </p>
+      )}
+    </section>
+    <section class="flex flex-col items-center justify-center w-full h-full">
+      <TipsCarousel server:defer />
+    </section>
+
+    {completedGoals.length > 0 && (
+      <section
+        id="logros"
+        class="mt-16 flex w-full flex-col items-center justify-center gap-4"
+      >
+        <Title as="h2" title="Metas completadas" isGradient={true} />
+        <p class="max-w-2xl text-center text-amethyst-100/60">
+          Logros que la comunidad ya hizo posibles.
+        </p>
+        <div class="completed-grid">
+          {completedGoals.map((goal) => (
+            <CompletedGoalCard
+              id={goal.id}
+              title={goal.title}
+              excerpt={goal.excerpt}
+              targetAmount={goal.targetAmount}
+              currentAmount={goal.currentAmount ?? 0}
+              image={goal.imageUrl}
+            />
+          ))}
+        </div>
+      </section>
+    )}
   </main>
 </Layout>
 
@@ -79,7 +86,7 @@ const [goals, completedGoals] = await Promise.all([
     margin-top: 2rem;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(550px, 1fr));
-    gap: .8rem;
+    gap: 0.8rem;
     width: 100%;
   }
   .completed-grid {

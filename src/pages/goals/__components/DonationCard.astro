@@ -1,37 +1,38 @@
 ---
-import Title  from "@/components/shared/Title.astro";
 import ProgressBar from "@/components/goals/ProgressBar.astro";
-import type { Goal } from "@/domain/entities/goal";
 
 interface Props {
   id: string;
   currentAmount: number;
   targetAmount: number;
   suggestedAmounts: number[];
-  status?: Goal["status"];
 }
 
-const { id, currentAmount, targetAmount, suggestedAmounts, status } =
+const { id, currentAmount, targetAmount, suggestedAmounts } =
   Astro.props as Props;
 const donor = Astro.locals.user?.role === "donor" ? Astro.locals.user : null;
 ---
 
 <div
-  class="flex flex-col w-full items-start justify-start h-full sticky top-0 bg-amethyst-300 p-4 rounded-xl"
+  class="donation-card relative flex w-full flex-col rounded-3xl border border-amethyst-300/25 p-4 shadow-2xl shadow-black/50 backdrop-blur-md md:p-3"
   transition:name={`donation-form-${id}`}
 >
-  <Title
-    as="h2"
-    title="Donaciones"
-    class="text-left font-black text-4xl text-amethyst-900"
-  />
-  <div class="flex flex-col gap-2 py-10 w-full">
+  <h2
+    id="donate-heading"
+    class="text-2xl font-extrabold tracking-tight text-white"
+  >
+    Haz tu aporte
+  </h2>
+  <p class="mt-1 text-sm leading-6 text-white/55">
+    Elige un monto o escríbelo. Cada aporte se suma al progreso de esta meta.
+  </p>
+
+  <div class="mt-5">
     <ProgressBar
       goalId={id}
       currentAmount={currentAmount}
       targetAmount={targetAmount}
       size="md"
-      status={status}
       showAmounts
     />
   </div>
@@ -42,68 +43,95 @@ const donor = Astro.locals.user?.role === "donor" ? Astro.locals.user : null;
     data-goal-id={id}
     action="/api/donations/checkout"
     method="post"
-    class="flex flex-col gap-2 w-full"
+    class="mt-5 flex flex-col gap-4"
   >
     <input type="hidden" name="goalId" value={id} />
 
-    <p class="text-xs leading-5 text-amethyst-950/75">
-      {donor
-        ? "La donación se asociará a tu cuenta. Stripe precargará el correo de tu perfil."
-        : "Sin sesión de donante, Stripe te pedirá un correo y la donación no se asociará a una cuenta."}
+    <p class="text-xs leading-5 text-white/40">
+      {
+        donor
+          ? "La donación se asociará a tu cuenta. Stripe precargará el correo de tu perfil."
+          : "Sin sesión de donante, Stripe te pedirá un correo y la donación no se asociará a una cuenta."
+      }
     </p>
 
-    <div class="flex items-center gap-2 flex-wrap text-sm font-bold">
-      {
-        suggestedAmounts.map((amount) => (
-          <button
-            type="button"
-            data-amount={amount}
-            class="text-xl bg-amethyst-700 text-gray-100 px-3 py-1 rounded-md hover:bg-amethyst-800 transition-colors cursor-pointer"
-          >
-            ${amount}
-          </button>
-        ))
-      }
+    <fieldset class="flex flex-col gap-2">
+      <legend class="mb-1 text-sm font-semibold text-white/80">Monto</legend>
+
+      <div class="grid grid-cols-3 gap-2">
+        {
+          suggestedAmounts.map((amount) => (
+            <button
+              type="button"
+              data-amount={amount}
+              class="amount-chip rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-bold text-white/85 transition hover:border-amethyst-300/50 hover:bg-amethyst-500/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300 aria-pressed:border-amethyst-300 aria-pressed:bg-amethyst-500/30 aria-pressed:text-white motion-reduce:transition-none cursor-pointer"
+            >
+              ${amount}
+            </button>
+          ))
+        }
+      </div>
+
       <input
         type="number"
         id={`amount-input-${id}`}
         name="amount"
         min="10"
         step="1"
+        inputmode="decimal"
         placeholder="Otra cantidad"
         aria-label="Monto libre en pesos mexicanos"
-        class="text-xl border text-gray-900 bg-amethyst-200 border-gray-300 rounded-md px-2 py-1 w-100 focus:outline-none shadow-amethyst-500 shadow-sm focus:ring-2 focus:ring-amethyst-500 focus:border-transparent"
+        class="mt-1 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-base text-white placeholder:text-white/30 focus:border-teal-300/60 focus:outline-none focus:ring-2 focus:ring-teal-300/20"
       />
-    </div>
+    </fieldset>
 
-    <label
-      class="flex items-center gap-2 text-sm text-amethyst-900 cursor-pointer"
-    >
+    <label class="flex items-start gap-2.5 text-sm leading-5 text-white/65">
       <input
         type="checkbox"
         name="coverFees"
+        checked
         data-cover-fees
-        class="accent-amethyst-500 cursor-pointer"
+        class="mt-0.5 h-4 w-4 accent-amethyst-400"
       />
-      Cubrir comisión de Stripe (mxn)
-      <span data-fee class="font-bold text-amethyst-950"></span>
+      <span>
+        Cubrir comisión de Stripe
+        <span data-fee class="font-semibold text-teal-200"></span>
+      </span>
     </label>
 
-    <p data-total hidden class="text-sm font-bold text-amethyst-950"></p>
-    <p data-form-error hidden class="text-sm text-red-500"></p>
+    <p data-total hidden role="status" class="text-sm font-semibold text-teal-200">
+    </p>
+    <p
+      data-form-error
+      hidden
+      role="alert"
+      class="rounded-lg border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-200"
+    >
+    </p>
 
-    <div class="flex items-center gap-4 w-full mt-auto">
-      <button
-        type="submit"
-        class="flex items-center justify-center gap-2 font-bold bg-amethyst-900 w-full text-gray-100 text-base px-3 py-2 rounded-md hover:bg-amethyst-800 transition-colors cursor-pointer shadow-lg"
-      >
-        Donar
-        <iconify-icon
-          width="20"
-          height="20"
-          icon="bi:heart-fill"
-          style="fill:#ff1e6c; color: #ff1e6c;"></iconify-icon>
-      </button>
-    </div>
+    <button
+      type="submit"
+      class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-amethyst-700 to-amethyst-500 px-4 py-3 text-base font-bold text-white shadow-lg shadow-amethyst-950/50 transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none cursor-pointer"
+    >
+      Donar
+      <iconify-icon
+        width="20"
+        height="20"
+        icon="bi:heart-fill"
+        style="fill:#ff1e6c; color:#ff1e6c"
+        aria-hidden="true"></iconify-icon>
+    </button>
+
+    <p class="text-center text-xs leading-5 text-white/40">
+      Serás redirigido a Stripe para completar el pago.
+    </p>
   </form>
 </div>
+
+<style>
+  .donation-card {
+    background:
+      radial-gradient(120% 90% at 100% 0%, rgb(45 212 191 / 12%), transparent 55%),
+      linear-gradient(165deg, rgb(60 20 87 / 78%), rgb(9 6 12 / 94%));
+  }
+</style>

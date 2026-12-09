@@ -45,16 +45,24 @@ function initAmountForms() {
     }
 
     // Amount buttons → fill input + update preview
-    form.querySelectorAll("button[data-amount]").forEach((btn) => {
+    const amountButtons = form.querySelectorAll("button[data-amount]");
+    amountButtons.forEach((btn) => {
+      btn.setAttribute("aria-pressed", "false");
       btn.addEventListener("click", () => {
         if (!amountInput) return;
+        amountButtons.forEach((other) =>
+          other.setAttribute("aria-pressed", String(other === btn)),
+        );
         amountInput.value = btn.dataset.amount ?? "";
         amountInput.focus();
         updateFeePreview();
       });
     });
 
-    amountInput?.addEventListener("input", updateFeePreview);
+    amountInput?.addEventListener("input", () => {
+      amountButtons.forEach((btn) => btn.setAttribute("aria-pressed", "false"));
+      updateFeePreview();
+    });
     coverFeesCheckbox?.addEventListener("change", updateFeePreview);
 
 

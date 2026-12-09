@@ -4,14 +4,21 @@ import { ChangePassword } from "@/application/use-cases/auth/change-password";
 import { UpdateProfile } from "@/application/use-cases/auth/update-profile";
 import { Pbkdf2PasswordHasher } from "@/infrastructure/auth/pbkdf2-password-hasher";
 import { D1AuthRepository } from "@/infrastructure/database/auth.repository";
+import { D1MessageTriggerRepository } from "@/infrastructure/database/message-trigger.repository";
 import { ConflictError, NotFoundError, UnauthorizedError } from "@/api/errors/http-error";
 import { avatarUploadBodyLimit, uploadProfileAvatar } from "@/api/lib/avatar-upload";
 import { isUniqueConstraintError } from "@/api/lib/d1-errors";
 import { issueSession } from "@/api/lib/session";
 import { requireAuth, requireDonor } from "@/api/middleware/auth";
-import { parseBody } from "@/api/middleware/validate";
-import { changePasswordSchema, updateProfileSchema } from "@/api/schemas/account-schema";
+import { parseBody, parseParam } from "@/api/middleware/validate";
+import {
+  changePasswordSchema,
+  messageTriggerPaymentSchema,
+  messageTriggerPublishSchema,
+  updateProfileSchema,
+} from "@/api/schemas/account-schema";
 import type { AppEnv } from "@/types/env";
+import { z } from "zod";
 
 const account = new Hono<AppEnv>();
 
@@ -32,6 +39,61 @@ account.get("/me", async (c) => {
   const found = await new D1AuthRepository(c.get("db")).findById(c.get("user").id);
   if (!found) throw new NotFoundError("Cuenta no encontrada");
   return c.json({ user: toPublicUser(found) });
+});
+
+account.get("/message-triggers", async (c) => {
+  const triggers = await new D1MessageTriggerRepository(c.get("db")).listForDonor(
+    c.get("user").id,
+  );
+  c.header("Cache-Control", "no-store");
+  return c.json({ triggers });
+});
+
+account.post("/message-triggers/reserve", async (c) => {
+  const body = await parseBody(c, messageTriggerPaymentSchema);
+  const donorId = c.get("user").id;
+  const repository = new D1MessageTriggerRepository(c.get("db"));
+  const trigger = await repository.findByPaymentForDonor(
+    body.session_id,
+    body.type === "tip" ? "tip" : "goal",
+    donorId,
+  );
+
+  if (!trigger) throw new NotFoundError("Mensaje disponible no encontrado");
+  if (trigger.status !== "available") {
+    throw new ConflictError("Este mensaje ya fue utilizado");
+  }
+
+  const saved = await repository.saveDraft(trigger.id, donorId, body.message);
+  if (!saved) throw new ConflictError("Este mensaje ya fue utilizado");
+
+  c.header("Cache-Control", "no-store");
+  return c.json({ success: true, triggerId: trigger.id, status: "available" });
+});
+
+account.post("/message-triggers/:id/publish", async (c) => {
+  const id = parseParam(c, "id", z.string().trim().min(1).max(100));
+  const body = await parseBody(c, messageTriggerPublishSchema);
+  const donorId = c.get("user").id;
+  const repository = new D1MessageTriggerRepository(c.get("db"));
+  const trigger = await repository.findByIdForDonor(id, donorId);
+
+  if (!trigger) throw new NotFoundError("Mensaje disponible no encontrado");
+  if (trigger.status !== "available") {
+    throw new ConflictError("Este mensaje ya fue utilizado");
+  }
+
+  const updated = body.destination === "stream"
+    ? await repository.queueForStream(id, donorId, body.message)
+    : await repository.publishToWall(id, donorId, body.message);
+  if (!updated) throw new ConflictError("Este mensaje ya fue utilizado");
+
+  c.header("Cache-Control", "no-store");
+  return c.json({
+    success: true,
+    status: body.destination === "stream" ? "queued" : "wall_only",
+    deliveredToStream: false,
+  });
 });
 
 account.patch("/profile", async (c) => {

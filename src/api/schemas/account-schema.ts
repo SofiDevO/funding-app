@@ -58,3 +58,14 @@ export const changePasswordSchema = z
   .refine((value) => value.currentPassword !== value.newPassword, {
     message: "La contraseña nueva debe ser distinta de la actual",
   });
+
+export const messageTriggerPaymentSchema = z.object({
+  session_id: z.string().min(1).max(255),
+  type: z.enum(["donation", "tip"]).default("donation"),
+  message: z.string().trim().min(1).max(500),
+});
+
+export const messageTriggerPublishSchema = z.object({
+  message: z.string().trim().min(1).max(500),
+  destination: z.enum(["wall", "stream"]).default("wall"),
+});

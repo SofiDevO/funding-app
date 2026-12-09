@@ -14,6 +14,8 @@ import { parseBody } from "../middleware/validate";
 import { SaveDonationMessage } from "@/application/use-cases/donations/save-message";
 import { D1TipOrderRepository } from "@/infrastructure/database/tip-order.repository";
 import { SaveTipOrderMessage } from "@/application/use-cases/tips/save-order-message";
+import { D1MessageTriggerRepository } from "@/infrastructure/database/message-trigger.repository";
+import { optionalAuth } from "@/api/middleware/auth";
 
 const messages = new Hono<AppEnv>();
 
@@ -48,8 +50,33 @@ messages.get("/thank-you", async (c) => {
 });
 
 
-messages.post("/thank-you/message", async (c)=>{
+messages.post("/thank-you/message", optionalAuth, async (c)=>{
     const body = await parseBody(c, thankYouMessageSchema);
+    const sessionUser = c.get("optionalUser");
+
+    if (sessionUser?.role === "donor") {
+        const triggers = new D1MessageTriggerRepository(c.get("db"));
+        const trigger = await triggers.findByPaymentForDonor(
+            body.session_id,
+            body.type === "tip" ? "tip" : "goal",
+            sessionUser.id,
+        );
+
+        if (trigger) {
+            if (trigger.status !== "available") {
+                throw new ConflictError("Este mensaje ya fue utilizado");
+            }
+            const saved = body.destination === "stream"
+                ? await triggers.queueForStream(trigger.id, sessionUser.id, body.message)
+                : await triggers.publishToWall(trigger.id, sessionUser.id, body.message);
+            if (!saved) throw new ConflictError("Este mensaje ya fue utilizado");
+            return c.json({
+                success: true,
+                status: body.destination === "stream" ? "queued" : "wall_only",
+                deliveredToStream: false,
+            });
+        }
+    }
 
     if (body.type === "tip") {
         const orders = new D1TipOrderRepository(c.get("db"));

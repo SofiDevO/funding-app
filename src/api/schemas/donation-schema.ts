@@ -23,4 +23,5 @@ export const thankYouMessageSchema = z.object({
   session_id: z.string().min(1),
   message: z.string().trim().min(1).max(500),
   type: z.enum(["donation", "tip"]).optional().default("donation"),
+  destination: z.enum(["wall", "stream"]).optional().default("wall"),
 });

@@ -6,6 +6,7 @@
  */
 import InfiniteCarouselItem from "@/components/infiniteCarousel/InfiniteCarouselItem.astro";
 import { MIN_QUANTITY } from "./utils/quantity";
+import { formatCurrency } from "@/lib/format";
 
 interface Props {
   id: string;
@@ -16,10 +17,6 @@ interface Props {
 
 const { id, productName, productImage, price } = Astro.props;
 
-const money = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-});
 ---
 
 <InfiniteCarouselItem
@@ -47,8 +44,8 @@ const money = new Intl.NumberFormat("en-US", {
     aria-label={`Cantidad y precio de ${productName}`}
   >
     <p class="tip-item__price">
-      {money.format(price)}
-      <span class="tip-item__unit">USD c/u</span>
+      {formatCurrency(price)}
+      <span class="tip-item__unit">MXN c/u</span>
     </p>
 
     <div class="tip-item__stepper">
@@ -79,7 +76,7 @@ const money = new Intl.NumberFormat("en-US", {
     <button type="button" class="tip-item__invite" data-tip-invite>
       Invitar
       <span class="tip-item__total" data-tip-total>
-        {money.format(price)}
+        {formatCurrency(price)}
       </span>
     </button>
   </div>

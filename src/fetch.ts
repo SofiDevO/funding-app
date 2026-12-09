@@ -24,6 +24,8 @@ import accountRoutes from "@/api/routes/account";
 import adminSettingsRoutes from "@/api/routes/admin-settings";
 import adminUploadRoutes from "@/api/routes/admin-upload";
 import mediaRoutes from "@/api/routes/media";
+import adminTipsRoutes from "@/api/routes/admin-tips";
+import tipsRoutes from "@/api/routes/tips";
 
 const app = new Hono<AppEnv>();
 const workerEnv = env as Cloudflare.Env;
@@ -56,6 +58,8 @@ app.route("/api/auth", authRoutes);
 app.route("/api/account", accountRoutes);
 app.route("/api/admin/settings", adminSettingsRoutes);
 app.route("/api/admin/upload", adminUploadRoutes);
+app.route("/api/admin/tips", adminTipsRoutes);
+app.route("/api/tips", tipsRoutes);
 app.route("/api/media", mediaRoutes);
 app.route("/api/twitch", twitchRoutes);
 app.route("/api/stats", statsRoutes);

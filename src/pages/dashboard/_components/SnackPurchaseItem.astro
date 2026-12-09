@@ -1,18 +1,75 @@
 ---
 import type { DonorSnackPurchase } from "@/domain/entities/donor-dashboard";
-import { formatCurrency, formatDate } from "@/lib/format";
+import { formatCurrency, formatDate, toIsoDateTime } from "@/lib/format";
 import Title from "@/components/shared/Title.astro";
 
 interface Props { purchase: DonorSnackPurchase; }
 const { purchase } = Astro.props;
-const statusLabels = { completed: "Completada", pending: "Pendiente", failed: "No completada" } as const;
+const statusLabels = {
+  completed: "Completada",
+  pending: "Pendiente",
+  failed: "No completada",
+} as const;
 ---
 
-<li class="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
-  <img src={purchase.productImage} alt="" width="64" height="64" loading="lazy" class="h-16 w-16 shrink-0 rounded-xl object-cover" />
-  <div class="min-w-0 flex-1"><Title as="h2" title={purchase.productName} class="!text-left !text-base !font-semibold truncate" /><p class="mt-1 text-xs text-violet-100/55">{formatDate(purchase.createdAt)} · Cantidad: {purchase.quantity}</p></div>
-  <div class="flex items-center justify-between gap-4 sm:justify-end">
-    <span class:list={["rounded-full px-2.5 py-1 text-xs", purchase.status === "completed" ? "bg-emerald-300/10 text-emerald-200" : purchase.status === "pending" ? "bg-amber-300/10 text-amber-200" : "bg-rose-300/10 text-rose-200"]}>{statusLabels[purchase.status]}</span>
-    <span class="min-w-24 text-right font-semibold">{formatCurrency(purchase.total)}</span>
+<li class="snack-purchase">
+  <div class="snack-purchase__image-wrap">
+    <img
+      class="snack-purchase__image"
+      src={purchase.productImage}
+      alt=""
+      width="72"
+      height="72"
+      loading="lazy"
+      decoding="async"
+    />
+  </div>
+
+  <div class="snack-purchase__details">
+    <Title as="h3" title={purchase.productName} class="!text-left !text-base !font-bold" />
+    <div class="snack-purchase__meta">
+      <time datetime={toIsoDateTime(purchase.createdAt) ?? undefined}>
+        {formatDate(purchase.createdAt)}
+      </time>
+      <span aria-hidden="true">·</span>
+      <span>{purchase.quantity} {purchase.quantity === 1 ? "unidad" : "unidades"}</span>
+    </div>
+  </div>
+
+  <div class="snack-purchase__total">
+    <span class:list={["snack-purchase__status", `snack-purchase__status--${purchase.status}`]}>
+      {statusLabels[purchase.status]}
+    </span>
+    <strong>{formatCurrency(purchase.total)}</strong>
+    <span class="snack-purchase__currency">MXN</span>
   </div>
 </li>
+
+<style>
+  .snack-purchase {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+  }
+  .snack-purchase + .snack-purchase { border-top: 1px solid rgb(255 255 255 / 7%); }
+  .snack-purchase__image-wrap { display: grid; width: 4.5rem; height: 4.5rem; place-items: center; overflow: hidden; border: 1px solid rgb(255 255 255 / 8%); border-radius: .9rem; background: radial-gradient(circle at 50% 35%, rgb(116 79 155 / 24%), rgb(255 255 255 / 3%) 70%); }
+  .snack-purchase__image { width: 100%; height: 100%; object-fit: contain; }
+  .snack-purchase__details { min-width: 0; }
+  .snack-purchase__meta { display: flex; align-items: center; gap: .45rem; margin-top: .35rem; color: rgb(223 211 239 / 54%); font-size: .72rem; }
+  .snack-purchase__total { display: grid; justify-items: end; gap: .15rem; }
+  .snack-purchase__status { border-radius: 999px; padding: .22rem .55rem; font-size: .63rem; font-weight: 700; }
+  .snack-purchase__status--completed { background: rgb(52 211 153 / 11%); color: #88e8c1; }
+  .snack-purchase__status--pending { background: rgb(251 191 36 / 10%); color: #f4d273; }
+  .snack-purchase__status--failed { background: rgb(251 113 133 / 11%); color: #fb9aa8; }
+  .snack-purchase__total strong { margin-top: .25rem; color: #f7f2ff; font-size: .98rem; font-variant-numeric: tabular-nums; }
+  .snack-purchase__currency { color: rgb(223 211 239 / 43%); font-size: .62rem; }
+  @media (max-width: 520px) {
+    .snack-purchase { grid-template-columns: 3.5rem minmax(0, 1fr); gap: .75rem; padding: .85rem .9rem; }
+    .snack-purchase__image-wrap { width: 3.5rem; height: 3.5rem; }
+    .snack-purchase__total { grid-column: 2; display: flex; align-items: center; justify-items: initial; gap: .55rem; }
+    .snack-purchase__total strong { margin-top: 0; margin-left: auto; }
+    .snack-purchase__currency { display: none; }
+  }
+</style>

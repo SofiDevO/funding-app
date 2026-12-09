@@ -2,11 +2,7 @@
 // El boton "Invitar" queda como hook (`data-tip-invite`) hasta que exista el checkout.
 
 import { MAX_QUANTITY, MIN_QUANTITY } from "./quantity";
-
-const usd = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-});
+import { formatCurrency } from "@/lib/format";
 
 const CARD_SELECTOR = "[data-tip-card]";
 const CONTROL_SELECTOR = "[data-tip-plus], [data-tip-minus]";
@@ -34,7 +30,7 @@ function renderCard(card: HTMLElement): void {
   const plusButton = card.querySelector<HTMLButtonElement>("[data-tip-plus]");
 
   if (quantityOutput) quantityOutput.textContent = String(quantity);
-  if (totalOutput) totalOutput.textContent = usd.format(unitPrice * quantity);
+  if (totalOutput) totalOutput.textContent = formatCurrency(unitPrice * quantity);
 
   if (minusButton) minusButton.disabled = quantity <= MIN_QUANTITY;
   if (plusButton) plusButton.disabled = quantity >= MAX_QUANTITY;

@@ -1,3 +1,6 @@
+import { MIN_DONATION_AMOUNT_MXN } from "@/consts";
+import { formatCurrency } from "@/lib/format";
+
 // Mirror of src/lib/fees.ts (Stripe Mexico, MXN charge, worst case:
 // international card + IVA). Keep both in sync; the backend recalculates
 // before creating the Checkout Session.
@@ -27,7 +30,7 @@ function initAmountForms() {
       }
 
       const net = parseFloat(amountInput?.value ?? "0");
-      if (!net || net < 10) {
+      if (!net || net < MIN_DONATION_AMOUNT_MXN) {
         if (feeSpan) feeSpan.textContent = "";
         if (totalP) { totalP.textContent = ""; totalP.hidden = true; }
         return;
@@ -36,8 +39,8 @@ function initAmountForms() {
       if (coverFeesCheckbox?.checked) {
         const gross = grossUpFees(net);
         const fee = (gross - net).toFixed(2);
-        if (feeSpan) feeSpan.textContent = ` (+$${fee})`;
-        if (totalP) { totalP.textContent = `Total cobrado: $${gross.toFixed(2)}`; totalP.hidden = false; }
+        if (feeSpan) feeSpan.textContent = ` (+${formatCurrency(Number(fee))} MXN)`;
+        if (totalP) { totalP.textContent = `Total cobrado: ${formatCurrency(gross)} MXN`; totalP.hidden = false; }
       } else {
         if (feeSpan) feeSpan.textContent = "";
         if (totalP) { totalP.hidden = true; totalP.textContent = ""; }
@@ -75,7 +78,7 @@ function initAmountForms() {
 
       const net = parseFloat(amountInput?.value ?? "0");
 
-      if (!net || net < 10) {
+      if (!net || net < MIN_DONATION_AMOUNT_MXN) {
         if (errorP) { errorP.textContent = "Ingresa un monto de al menos $10 MXN."; errorP.hidden = false; }
         amountInput?.focus();
         return;

@@ -51,9 +51,7 @@ const [goals, completedGoals] = await Promise.all([
         </p>
       )}
     </section>
-    <section class="flex flex-col items-center justify-center w-full h-full">
-      <TipsCarousel server:defer />
-    </section>
+    <TipsCarousel />
 
     {completedGoals.length > 0 && (
       <section

@@ -4,21 +4,99 @@ import type { AuthAccount } from "@/domain/interfaces/auth.repository";
 import DonorPageHeader from "../_components/DonorPageHeader.astro";
 import SnackPurchaseItem from "../_components/SnackPurchaseItem.astro";
 import DashboardEmptyState from "../_components/DashboardEmptyState.astro";
+import { formatCurrency } from "@/lib/format";
 
 interface Props { dashboard: DonorDashboard; account: AuthAccount; username: string; }
 const { dashboard } = Astro.props as Props;
+const purchases = dashboard.snackPurchases;
+const purchaseCount = purchases.length;
+const itemCount = purchases.reduce((total, purchase) => total + purchase.quantity, 0);
+const spent = purchases
+  .filter((purchase) => purchase.status === "completed")
+  .reduce((total, purchase) => total + purchase.total, 0);
 ---
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
-  <DonorPageHeader eyebrow="Tus compras" title="Snacks comprados" description="Historial de snacks y productos que has comprado." />
+<div class="snacks-page">
+  <DonorPageHeader
+    eyebrow="Tus compras"
+    title="Snacks comprados"
+    description="Aquí aparecen las compras asociadas al correo de tu cuenta."
+    actionHref="/"
+    actionLabel="Explorar el inicio"
+  />
 
-  {dashboard.snackPurchases.length > 0 ? (
-    <ul class="overflow-hidden rounded-2xl border border-white/10 bg-[#100d19]/80 divide-y divide-white/[0.07]">
-      {dashboard.snackPurchases.map((purchase) => (
-        <SnackPurchaseItem {purchase} />
-      ))}
-    </ul>
+  {purchaseCount > 0 ? (
+    <>
+      <section class="snacks-summary" aria-label="Resumen de compras recientes">
+        <div class="snacks-summary__lead">
+          <span class="snacks-summary__mark" aria-hidden="true">
+            <iconify-icon icon="solar:bag-3-linear" width="22" height="22"></iconify-icon>
+          </span>
+          <div>
+            <p>En este historial</p>
+            <strong>{purchaseCount} {purchaseCount === 1 ? "compra" : "compras"}</strong>
+          </div>
+        </div>
+        <div class="snacks-summary__stat">
+          <span>Productos</span>
+          <strong>{itemCount}</strong>
+        </div>
+        <div class="snacks-summary__stat snacks-summary__stat--spent">
+          <span>Total pagado</span>
+          <strong>{formatCurrency(spent)} MXN</strong>
+        </div>
+      </section>
+
+      <section class="snacks-history" aria-labelledby="snacks-history-title">
+        <header class="snacks-history__header">
+          <h2 id="snacks-history-title">Actividad reciente</h2>
+          <p>Últimas {purchaseCount} compras</p>
+        </header>
+        <ul class="snacks-history__list">
+          {purchases.map((purchase) => (
+            <SnackPurchaseItem {purchase} />
+          ))}
+        </ul>
+      </section>
+    </>
   ) : (
-    <DashboardEmptyState title="Aún no tienes snacks comprados" description="Cuando completes una compra, aparecerá en este historial." actionHref="/" actionLabel="Explorar la página principal" />
+    <DashboardEmptyState
+      title="Aún no tienes compras"
+      description="Cuando compres un producto con tu correo de cuenta, aparecerá aquí con su fecha, cantidad y total pagado."
+      actionHref="/"
+      actionLabel="Explorar el inicio"
+    />
   )}
 </div>
+
+<style>
+  .snacks-page { display: flex; width: min(100%, 72rem); flex-direction: column; gap: 1.5rem; margin-inline: auto; }
+  .snacks-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(7rem, .65fr) minmax(11rem, 1fr);
+    align-items: center;
+    gap: 1rem;
+    border: 1px solid rgb(219 199 255 / 13%);
+    border-radius: 1rem;
+    padding: 1rem 1.25rem;
+    background: linear-gradient(110deg, rgb(76 39 107 / 38%), rgb(20 15 29 / 94%) 58%);
+  }
+  .snacks-summary__lead { display: flex; align-items: center; gap: .85rem; }
+  .snacks-summary__mark { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; border: 1px solid rgb(132 230 219 / 28%); border-radius: .85rem; background: rgb(72 211 196 / 9%); color: #8ceade; font-size: 1.4rem; }
+  .snacks-summary__lead p, .snacks-summary__stat span { color: rgb(231 220 246 / 57%); font-size: .72rem; }
+  .snacks-summary__lead strong { display: block; margin-top: .15rem; color: #fff; font-size: 1.02rem; }
+  .snacks-summary__stat { display: flex; flex-direction: column; gap: .2rem; border-left: 1px solid rgb(255 255 255 / 9%); padding-left: 1rem; }
+  .snacks-summary__stat strong { color: #f7f2ff; font-size: 1.1rem; font-weight: 750; }
+  .snacks-summary__stat--spent strong { color: #8ceade; }
+  .snacks-history { overflow: hidden; border: 1px solid rgb(219 199 255 / 12%); border-radius: 1.1rem; background: rgb(16 13 25 / 82%); }
+  .snacks-history__header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; border-bottom: 1px solid rgb(255 255 255 / 8%); padding: 1rem 1.25rem; }
+  .snacks-history__header h2 { color: #fff; font-size: .92rem; font-weight: 750; }
+  .snacks-history__header p { color: rgb(231 220 246 / 48%); font-size: .72rem; }
+  .snacks-history__list { display: flex; flex-direction: column; }
+  @media (max-width: 640px) {
+    .snacks-summary { grid-template-columns: 1fr 1fr; gap: .9rem; padding: .9rem; }
+    .snacks-summary__lead { grid-column: 1 / -1; }
+    .snacks-summary__stat { padding-left: .75rem; }
+    .snacks-history__header { padding-inline: .9rem; }
+  }
+</style>

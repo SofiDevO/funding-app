@@ -3,9 +3,12 @@
 export const SITE_TITLE = 'SofiFunding';
 export const SITE_DESCRIPTION = 'Desarrollo web';
 
-// Montos sugeridos de donacion en pesos mexicanos (MXN).
-// Equivalen a [2, 10, 20] USD al tipo de cambio de ~19.77 MXN/USD (2026-12-07),
-// redondeados: 2 USD ≈ 40 MXN, 10 USD ≈ 200 MXN, 20 USD ≈ 400 MXN.
+// Todos los precios de la app se expresan en pesos mexicanos.
+export const MIN_DONATION_AMOUNT_MXN = 10;
+export const MIN_TIP_PRICE_MXN = 10;
+export const MAX_TIP_PRICE_MXN = 19_980;
+
+// Montos sugeridos definidos en pesos mexicanos.
 export const SUGGESTED_AMOUNTS = [40, 200, 400];
 
 // Datos legales compartidos por /privacidad y /terminos.

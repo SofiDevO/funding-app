@@ -1,4 +1,6 @@
 ---
+import { MAX_TIP_PRICE_MXN, MIN_TIP_PRICE_MXN } from "@/consts";
+
 type TipStatus = "active" | "inactive";
 
 interface TipFormValues {
@@ -124,7 +126,7 @@ const fieldWrapperClass = "flex flex-col gap-2";
     </div>
 
     <div class={fieldWrapperClass}>
-      <label for={`${formId}-price`} class={labelClass}>Precio unitario (USD)</label>
+      <label for={`${formId}-price`} class={labelClass}>Precio unitario (MXN)</label>
       <input
         id={`${formId}-price`}
         name="price"
@@ -132,12 +134,12 @@ const fieldWrapperClass = "flex flex-col gap-2";
         class={fieldClass}
         value={values.price}
         required
-        min="1"
-        max="999"
+        min={MIN_TIP_PRICE_MXN}
+        max={MAX_TIP_PRICE_MXN}
         step="0.01"
         inputmode="decimal"
       />
-      <p class={hintClass}>El precio mínimo es $1.00.</p>
+      <p class={hintClass}>El mínimo por producto es $10 MXN (mínimo de Stripe).</p>
     </div>
 
     <div class={fieldWrapperClass}>

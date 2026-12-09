@@ -1,9 +1,10 @@
 import {z} from "zod";
+import { MIN_DONATION_AMOUNT_MXN } from "@/consts";
 
 export const donationCheckoutSchema = z.object({
     goalId: z.uuid(),
     // Stripe Mexico requires a minimum charge of MXN 10.00.
-    amount: z.number().min(10, "El monto mínimo es $10 MXN"),
+    amount: z.number().min(MIN_DONATION_AMOUNT_MXN, "El monto mínimo es $10 MXN"),
     coverFees: z.boolean().optional().default(false),
 });
 

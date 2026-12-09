@@ -1,4 +1,5 @@
 import { confirmDialog } from "@/components/shared/confirm-dialog";
+import { MAX_TIP_PRICE_MXN, MIN_TIP_PRICE_MXN } from "@/consts";
 
 type TipStatus = "active" | "inactive";
 
@@ -27,7 +28,11 @@ function readPayload(form: HTMLFormElement): TipPayload | null {
   const sortOrder = Number.parseInt(readText(data, "sortOrder"), 10);
   const category = readText(data, "category");
 
-  if (!Number.isFinite(price) || price < 1 || price > 999) return null;
+  if (
+    !Number.isFinite(price) ||
+    price < MIN_TIP_PRICE_MXN ||
+    price > MAX_TIP_PRICE_MXN
+  ) return null;
   if (!Number.isInteger(sortOrder) || sortOrder < 0) return null;
 
   return {
@@ -84,6 +89,7 @@ async function uploadImage(file: File): Promise<string> {
 
   const data = new FormData();
   data.append("file", file);
+  data.append("folder", "tips");
 
   const response = await fetch(UPLOAD_ENDPOINT, { method: "POST", body: data });
   if (!response.ok) throw new Error(await readErrorMessage(response));
@@ -162,7 +168,7 @@ function bindTipForm(shell: HTMLElement): void {
 
     const payload = readPayload(form);
     if (!payload) {
-      showError("Revisa el precio y el orden: el precio debe ser de $1 a $999 y el orden un entero no negativo.");
+      showError("Revisa el precio y el orden: el precio debe ser de $10 a $19,980 MXN y el orden un entero no negativo.");
       return;
     }
 

@@ -6,8 +6,8 @@
 // + 0.5%  international cards
 // + 16%   IVA on the Stripe fee
 //
-// Charging in MXN (same currency as the account's settlement) avoids the 2%
-// mandatory currency-conversion fee that applied when the charge was in USD.
+// Charging in MXN (same currency as the account's settlement) avoids extra
+// currency-conversion costs.
 // The worst case (international card) is ~4.76% + MXN 3.00. We gross up with
 // that worst case so the creator always receives the intended net; a domestic
 // card simply yields a few extra cents instead of a shortfall.

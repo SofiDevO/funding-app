@@ -1,35 +1,111 @@
 ---
 import Title from "@/components/shared/Title.astro";
+import type { MessageTrigger } from "@/domain/entities/message-trigger";
 
 interface Props {
   type: "donation" | "tip";
   message: string | null;
+  trigger?: MessageTrigger | null;
 }
 
-const { type, message } = Astro.props;
+const { type, message, trigger } = Astro.props;
+const canCompose = trigger?.status === "available";
 const title = type === "tip" ? "¿Qué quieres que diga en el stream?" : "Deja tu mensaje";
 const placeholder =
   type === "tip"
     ? "Escribe un mensaje para el stream…"
     : "Deja un mensaje para el muro de reconocimiento";
+
+const triggerStatusCopy =
+  trigger?.status === "queued"
+    ? "Tu mensaje quedó en cola para el stream."
+    : trigger?.status === "wall_only"
+      ? "Tu mensaje ya está publicado en el muro."
+      : trigger?.status === "sent"
+        ? "Tu mensaje ya fue enviado al stream."
+        : null;
 ---
 
 <section class="flex w-full flex-col gap-3 text-left" aria-labelledby="thank-you-message-title">
   <Title
     id="thank-you-message-title"
-    title={message ? (type === "tip" ? "Tu mensaje para el stream" : "Tu mensaje") : title}
+    title={message || trigger ? (type === "tip" ? "Tu mensaje para el stream" : "Tu mensaje") : title}
     isGradient
     as="h2"
     class="!mb-0 !text-left !text-2xl"
   />
-  {message ? (
+
+  {canCompose ? (
+    <form data-thank-you-form data-trigger-form class="flex w-full flex-col gap-3">
+      <p
+        data-live-note
+        data-live-state="unknown"
+        class="flex items-center gap-2 text-sm text-amber-200"
+        hidden
+      >
+        <span class="live-dot" aria-hidden="true"></span>
+        <span data-live-text>Verificando si el stream está en vivo…</span>
+      </p>
+
+      <label for="thank-you-message" class="text-sm text-amethyst-100/75">
+        {type === "tip"
+          ? "Deja unas palabras para acompañar tu snack en el stream."
+          : "Tu mensaje se mostrará junto a tu donación."}
+      </label>
+      <textarea
+        id="thank-you-message"
+        class="w-full rounded-xl border border-amethyst-300/20 bg-amethyst-200 p-3 text-black outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+        name="message"
+        data-thank-you-message
+        maxlength="500"
+        placeholder={placeholder}
+        required
+      >{trigger?.message ?? ""}</textarea>
+      <p data-thank-you-error hidden class="text-sm text-red-400" role="alert">
+        No se pudo enviar el mensaje. Intenta de nuevo.
+      </p>
+      <p data-thank-you-status hidden class="text-sm text-teal-300" role="status">
+        Mensaje enviado. Gracias por tu apoyo.
+      </p>
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          data-thank-you-submit
+          data-destination="wall"
+          class="w-fit rounded-lg bg-amethyst-600 px-5 py-3 font-bold text-white transition hover:bg-amethyst-700 disabled:cursor-wait disabled:opacity-60"
+          type="submit"
+        >
+          Publicar solo en el muro
+        </button>
+        <button
+          data-thank-you-submit
+          data-destination="stream"
+          data-requires-live
+          class="w-fit rounded-lg bg-teal-300 px-5 py-3 font-bold text-[#171321] transition hover:bg-teal-200 disabled:cursor-wait disabled:opacity-60"
+          type="submit"
+          hidden
+        >
+          Enviar al stream
+        </button>
+        <button
+          data-thank-you-reserve
+          class="w-fit rounded-lg border border-amethyst-300/30 px-5 py-3 font-semibold text-amethyst-100 transition hover:border-amethyst-200/60 hover:bg-amethyst-500/15 disabled:cursor-wait disabled:opacity-60"
+          type="button"
+        >
+          Guardar para después
+        </button>
+      </div>
+    </form>
+  ) : message || trigger ? (
     <div data-thank-you-done class="flex flex-col gap-3">
       <p class="text-sm text-teal-300">
-        {type === "tip"
-          ? "Tu mensaje quedó guardado junto con tu regalo."
-          : "Tu mensaje ya fue enviado. Solo se permite uno por donación."}
+        {triggerStatusCopy ??
+          (type === "tip"
+            ? "Tu mensaje quedó guardado junto con tu regalo."
+            : "Tu mensaje ya fue enviado. Solo se permite uno por donación.")}
       </p>
-      <p class="rounded-xl border border-amethyst-300/15 bg-amethyst-200/10 p-4 text-white">{message}</p>
+      {message && (
+        <p class="rounded-xl border border-amethyst-300/15 bg-amethyst-200/10 p-4 text-white">{message}</p>
+      )}
       {type === "donation" && (
         <a class="w-fit text-amethyst-300 underline" href="/">Volver al inicio</a>
       )}
@@ -66,3 +142,28 @@ const placeholder =
     </form>
   )}
 </section>
+
+<style>
+  .live-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    flex: 0 0 auto;
+    border-radius: 999px;
+    background: currentColor;
+    opacity: 0.55;
+  }
+  [data-live-state="live"] {
+    color: #5eead4;
+  }
+  [data-live-state="live"] .live-dot {
+    opacity: 1;
+    animation: live-pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes live-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgb(94 234 212 / 45%); }
+    50% { box-shadow: 0 0 0 5px rgb(94 234 212 / 0%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-live-state="live"] .live-dot { animation: none; }
+  }
+</style>

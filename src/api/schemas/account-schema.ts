@@ -69,3 +69,7 @@ export const messageTriggerPublishSchema = z.object({
   message: z.string().trim().min(1).max(500),
   destination: z.enum(["wall", "stream"]).default("wall"),
 });
+
+export const messageTriggerDraftSchema = z.object({
+  message: z.string().trim().min(1).max(500),
+});

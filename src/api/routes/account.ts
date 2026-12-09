@@ -13,6 +13,7 @@ import { requireAuth, requireDonor } from "@/api/middleware/auth";
 import { parseBody, parseParam } from "@/api/middleware/validate";
 import {
   changePasswordSchema,
+  messageTriggerDraftSchema,
   messageTriggerPaymentSchema,
   messageTriggerPublishSchema,
   updateProfileSchema,
@@ -69,6 +70,25 @@ account.post("/message-triggers/reserve", async (c) => {
 
   c.header("Cache-Control", "no-store");
   return c.json({ success: true, triggerId: trigger.id, status: "available" });
+});
+
+account.patch("/message-triggers/:id", async (c) => {
+  const id = parseParam(c, "id", z.string().trim().min(1).max(100));
+  const body = await parseBody(c, messageTriggerDraftSchema);
+  const donorId = c.get("user").id;
+  const repository = new D1MessageTriggerRepository(c.get("db"));
+  const trigger = await repository.findByIdForDonor(id, donorId);
+
+  if (!trigger) throw new NotFoundError("Mensaje disponible no encontrado");
+  if (trigger.status !== "available") {
+    throw new ConflictError("Este mensaje ya fue utilizado");
+  }
+
+  const saved = await repository.saveDraft(id, donorId, body.message);
+  if (!saved) throw new ConflictError("Este mensaje ya fue utilizado");
+
+  c.header("Cache-Control", "no-store");
+  return c.json({ success: true, triggerId: id, status: "available" });
 });
 
 account.post("/message-triggers/:id/publish", async (c) => {

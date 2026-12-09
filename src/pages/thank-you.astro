@@ -10,6 +10,7 @@ import Title from "@/components/shared/Title.astro";
 import ProgressBar from "@/components/goals/ProgressBar.astro";
 import { formatCurrency } from "@/lib/format";
 import ThankYouMessage from "@/components/shared/ThankYouMessage.astro";
+import { D1MessageTriggerRepository } from "@/infrastructure/database/message-trigger.repository";
 
 const sessionId = Astro.url.searchParams.get("session_id") ?? "";
 const checkoutType = Astro.url.searchParams.get("type") === "tip" ? "tip" : "donation";
@@ -28,6 +29,17 @@ const donation = result?.donation ?? null;
 const goal = donation
   ? await new GetGoalById(new D1GoalRepository(Astro.locals.db)).execute(
       donation.goalId,
+    )
+  : null;
+
+// A donor with a session owns the message trigger for this payment. Guests keep
+// the anonymous wall flow.
+const donorId = Astro.locals.user?.role === "donor" ? Astro.locals.user.id : null;
+const trigger = donorId && sessionId
+  ? await new D1MessageTriggerRepository(Astro.locals.db).findByPaymentForDonor(
+      sessionId,
+      checkoutType === "tip" ? "tip" : "goal",
+      donorId,
     )
   : null;
 export const prerender = false;
@@ -56,7 +68,7 @@ export const prerender = false;
             <p class="text-sm text-amethyst-100/70">{tipOrder.quantity} para compartir</p>
           )}
         </div>
-        <ThankYouMessage type="tip" message={tipOrder.message} />
+        <ThankYouMessage type="tip" message={tipOrder.message} trigger={trigger} />
         <a
           class="mt-1 rounded-lg border border-amethyst-300/30 px-5 py-3 font-semibold text-amethyst-100 transition hover:border-amethyst-200/60 hover:bg-amethyst-500/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300"
           href={Astro.locals.user?.role === "donor" ? "/dashboard/snacks" : "/#tips"}
@@ -134,7 +146,7 @@ export const prerender = false;
           )}
         </article>
 
-        <ThankYouMessage type="donation" message={donation.message} />
+        <ThankYouMessage type="donation" message={donation.message} trigger={trigger} />
       </section>
     ) : (
       <section
@@ -200,6 +212,34 @@ export const prerender = false;
   }
 
   // ============================================
+  // Estado live: senal visual para el flujo reservable
+  // ============================================
+
+  async function syncLiveState() {
+    const note = document.querySelector("[data-live-note]");
+    if (!note) return;
+    const text = note.querySelector("[data-live-text]");
+    const streamBtn = document.querySelector("[data-requires-live]");
+
+    try {
+      const res = await fetch("/api/twitch/live", { cache: "no-store" });
+      if (!res.ok) throw new Error("live status unavailable");
+      const data = await res.json();
+      if (data.live === true) {
+        note.dataset.liveState = "live";
+        if (text) text.textContent = "El canal está en vivo. Puedes enviar tu mensaje al stream.";
+        if (streamBtn) streamBtn.hidden = false;
+      } else {
+        note.dataset.liveState = "offline";
+        if (text) text.textContent = "El canal está offline. Si publicas ahora solo aparecerá en el muro; puedes guardarlo para después.";
+      }
+    } catch {
+      note.dataset.liveState = "unknown";
+      if (text) text.textContent = "No pudimos verificar si el canal está en vivo. Puedes publicar en el muro o guardar el mensaje.";
+    }
+  }
+
+  // ============================================
   // Submit: POST /api/thank-you/message
   // ============================================
 
@@ -215,12 +255,18 @@ export const prerender = false;
     };
   }
 
+  function setSubmitting(disabled) {
+    document.querySelectorAll("[data-thank-you-submit], [data-thank-you-reserve]").forEach((btn) => {
+      btn.disabled = disabled;
+    });
+  }
+
   form?.addEventListener("submit", async (e) => {
     e.preventDefault();
 
     const textarea = document.querySelector("[data-thank-you-message]");
-    const submitBtn = document.querySelector("[data-thank-you-submit]");
     const message = (textarea?.value ?? "").trim();
+    const destination = e.submitter?.dataset?.destination;
 
     if (errorEl) {
       errorEl.hidden = true;
@@ -237,12 +283,17 @@ export const prerender = false;
     }
 
     const { sessionId, type } = getParams();
-    if (submitBtn) submitBtn.disabled = true;
+    setSubmitting(true);
 
     const res = await fetch("/api/thank-you/message", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session_id: sessionId, message, type }),
+      body: JSON.stringify({
+        session_id: sessionId,
+        message,
+        type,
+        ...(destination ? { destination } : {}),
+      }),
     });
 
     if (res.ok) {
@@ -265,12 +316,70 @@ export const prerender = false;
     }
 
     if (errorEl) errorEl.hidden = false;
-    if (submitBtn) submitBtn.disabled = false;
+    setSubmitting(false);
   });
+
+  // ============================================
+  // Reserva: POST /api/account/message-triggers/reserve
+  // ============================================
+
+  const reserveBtn = document.querySelector("[data-thank-you-reserve]");
+
+  reserveBtn?.addEventListener("click", async () => {
+    const textarea = document.querySelector("[data-thank-you-message]");
+    const message = (textarea?.value ?? "").trim();
+
+    if (errorEl) errorEl.hidden = true;
+    if (!message) {
+      if (errorEl) {
+        errorEl.textContent = "Escribe un mensaje antes de guardarlo.";
+        errorEl.hidden = false;
+      }
+      return;
+    }
+
+    const { sessionId, type } = getParams();
+    setSubmitting(true);
+
+    try {
+      const res = await fetch("/api/account/message-triggers/reserve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId, type, message }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (errorEl) {
+          errorEl.textContent = data.error ?? "No se pudo guardar el mensaje.";
+          errorEl.hidden = false;
+        }
+        setSubmitting(false);
+        return;
+      }
+
+      if (statusEl) {
+        statusEl.textContent = "Guardado. Lo encontrarás en tu dashboard, en Mensajes disponibles.";
+        statusEl.hidden = false;
+      }
+      reserveBtn.textContent = "Guardado";
+      document.querySelectorAll("[data-thank-you-submit]").forEach((btn) => {
+        btn.disabled = true;
+      });
+    } catch {
+      if (errorEl) {
+        errorEl.textContent = "Sin conexión. Intenta de nuevo.";
+        errorEl.hidden = false;
+      }
+      setSubmitting(false);
+    }
+  });
+
 
   // Registro con astro:page-load (patron de delegacion de amount.js).
   function initThankYou() {
     startRetry();
+    syncLiveState();
   }
 
   document.addEventListener("astro:page-load", initThankYou);

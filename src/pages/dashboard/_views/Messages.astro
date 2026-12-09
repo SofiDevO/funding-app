@@ -1,0 +1,173 @@
+---
+import type { AuthAccount } from "@/domain/interfaces/auth.repository";
+import type { MessageTrigger, MessageTriggerStatus } from "@/domain/entities/message-trigger";
+import { D1MessageTriggerRepository } from "@/infrastructure/database/message-trigger.repository";
+import { ListMessageTriggers } from "@/application/use-cases/messages/list-message-triggers";
+import DonorPageHeader from "../_components/DonorPageHeader.astro";
+import DashboardEmptyState from "../_components/DashboardEmptyState.astro";
+
+interface Props {
+  account: AuthAccount;
+  dashboard: unknown;
+  username: string;
+}
+
+const { account } = Astro.props as Props;
+const triggers = await new ListMessageTriggers(
+  new D1MessageTriggerRepository(Astro.locals.db),
+).execute(account.id);
+
+const available = triggers.filter((trigger) => trigger.status === "available");
+
+const statusMeta: Record<
+  MessageTriggerStatus,
+  { label: string; className: string }
+> = {
+  available: { label: "Disponible", className: "is-available" },
+  queued: { label: "En cola para el stream", className: "is-queued" },
+  wall_only: { label: "Publicado en el muro", className: "is-wall" },
+  sent: { label: "Enviado al stream", className: "is-sent" },
+};
+
+const sourceLabel = (trigger: MessageTrigger) =>
+  trigger.sourceType === "goal" ? "Meta" : "Snack";
+
+const formatDate = (value: string) =>
+  new Intl.DateTimeFormat("es-MX", { dateStyle: "medium" }).format(new Date(value));
+---
+
+<div class="messages-page">
+  <DonorPageHeader
+    eyebrow="Tu recompensa"
+    title="Mensajes disponibles"
+    description="Cada donación o snack completado te da un mensaje para el stream. Puedes enviarlo ahora o guardarlo para cuando el canal esté en vivo."
+    actionHref="/"
+    actionLabel="Explorar el inicio"
+  />
+
+  {triggers.length > 0 ? (
+    <>
+      <section class="messages-summary" aria-label="Resumen de mensajes">
+        <span class="messages-summary__mark" aria-hidden="true">
+          <iconify-icon icon="solar:chat-square-2-bold-duotone" width="22" height="22"></iconify-icon>
+        </span>
+        <div class="messages-summary__copy">
+          <p>Listos para usar</p>
+          <strong>{available.length} {available.length === 1 ? "mensaje disponible" : "mensajes disponibles"}</strong>
+        </div>
+        <p class="messages-summary__hint">El envío a OBS aún está en preparación: al enviar al stream tu mensaje queda en cola.</p>
+      </section>
+
+      <ul class="messages-list">
+        {triggers.map((trigger) => {
+          const meta = statusMeta[trigger.status];
+          return (
+            <li class="messages-card" data-trigger-card data-trigger-id={trigger.id}>
+              <header class="messages-card__header">
+                <div class="messages-card__source">
+                  {trigger.sourceImage ? (
+                    <img src={trigger.sourceImage} alt="" width="52" height="52" loading="lazy" />
+                  ) : (
+                    <span class="messages-card__placeholder" aria-hidden="true">
+                      <iconify-icon icon="solar:gift-linear" width="20" height="20"></iconify-icon>
+                    </span>
+                  )}
+                  <div class="messages-card__title">
+                    <span class:list={["messages-pill", `messages-pill--${trigger.sourceType}`]}>{sourceLabel(trigger)}</span>
+                    <strong>{trigger.sourceTitle}</strong>
+                    <time datetime={trigger.createdAt}>{formatDate(trigger.createdAt)}</time>
+                  </div>
+                </div>
+                <span class:list={["messages-status", meta.className]}>{meta.label}</span>
+              </header>
+
+              {trigger.status === "available" ? (
+                <form class="messages-card__form" data-trigger-form>
+                  <label for={`trigger-${trigger.id}`}>Tu mensaje para el stream</label>
+                  <textarea
+                    id={`trigger-${trigger.id}`}
+                    maxlength="500"
+                    rows="3"
+                    placeholder="Escribe lo que quieres que aparezca en el stream…"
+                    data-trigger-message
+                  >{trigger.message ?? ""}</textarea>
+                  <p class="messages-card__live" data-live-note hidden></p>
+                  <p class="messages-card__feedback" data-trigger-feedback role="status" hidden></p>
+                  <div class="messages-card__actions">
+                    <button type="button" class="is-ghost" data-action="draft">Guardar borrador</button>
+                    <button type="button" class="is-wall" data-action="wall">Publicar en el muro</button>
+                    <button type="button" class="is-stream" data-action="stream" data-requires-live>Enviar al stream</button>
+                  </div>
+                </form>
+              ) : (
+                trigger.message && (
+                  <p class="messages-card__message">{trigger.message}</p>
+                )
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  ) : (
+    <DashboardEmptyState
+      title="Aún no tienes mensajes disponibles"
+      description="Cuando dones a una meta o compres un snack con tu cuenta, tu mensaje para el stream aparecerá aquí."
+      actionHref="/"
+      actionLabel="Explorar el inicio"
+    />
+  )}
+</div>
+
+<style>
+  .messages-page { display: flex; width: min(100%, 72rem); flex-direction: column; gap: 1.5rem; margin-inline: auto; }
+  .messages-summary { display: flex; align-items: center; gap: 1rem; border: 1px solid rgb(219 199 255 / 13%); border-radius: 1rem; padding: 1rem 1.25rem; background: linear-gradient(110deg, rgb(76 39 107 / 38%), rgb(20 15 29 / 94%) 58%); }
+  .messages-summary__mark { display: grid; width: 2.75rem; height: 2.75rem; flex: 0 0 auto; place-items: center; border: 1px solid rgb(132 230 219 / 28%); border-radius: .85rem; background: rgb(72 211 196 / 9%); color: #8ceade; }
+  .messages-summary__copy p { color: rgb(231 220 246 / 57%); font-size: .72rem; }
+  .messages-summary__copy strong { display: block; margin-top: .15rem; color: #fff; font-size: 1.02rem; }
+  .messages-summary__hint { margin-left: auto; max-width: 26rem; color: rgb(231 220 246 / 50%); font-size: .75rem; line-height: 1.5; }
+  .messages-list { display: grid; gap: 1rem; padding: 0; margin: 0; list-style: none; }
+  .messages-card { display: flex; flex-direction: column; gap: 1rem; border: 1px solid rgb(219 199 255 / 12%); border-radius: 1.1rem; padding: 1.1rem 1.25rem; background: rgb(16 13 25 / 82%); }
+  .messages-card__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+  .messages-card__source { display: flex; min-width: 0; align-items: center; gap: .85rem; }
+  .messages-card__source img, .messages-card__placeholder { width: 52px; height: 52px; flex: 0 0 auto; border: 1px solid rgb(255 255 255 / 10%); border-radius: .9rem; object-fit: cover; }
+  .messages-card__placeholder { display: grid; place-items: center; color: #b8a7d9; background: rgb(255 255 255 / 4%); }
+  .messages-card__title { display: flex; min-width: 0; flex-direction: column; gap: .2rem; }
+  .messages-card__title strong { overflow: hidden; color: #fff; font-size: .95rem; text-overflow: ellipsis; white-space: nowrap; }
+  .messages-card__title time { color: rgb(231 220 246 / 45%); font-size: .7rem; }
+  .messages-pill { width: fit-content; border-radius: 999px; padding: .1rem .5rem; font-size: .62rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .messages-pill--goal { color: #a5f3fc; background: rgb(34 211 238 / 12%); }
+  .messages-pill--tip { color: #fcd34d; background: rgb(251 191 36 / 12%); }
+  .messages-status { flex: 0 0 auto; border-radius: 999px; padding: .3rem .65rem; font-size: .68rem; font-weight: 700; }
+  .messages-status.is-available { color: #8ceade; background: rgb(72 211 196 / 12%); }
+  .messages-status.is-queued { color: #fcd34d; background: rgb(251 191 36 / 12%); }
+  .messages-status.is-wall { color: #d8b4fe; background: rgb(168 85 247 / 14%); }
+  .messages-status.is-sent { color: #86efac; background: rgb(74 222 128 / 12%); }
+  .messages-card__form { display: flex; flex-direction: column; gap: .6rem; }
+  .messages-card__form label { color: rgb(231 220 246 / 70%); font-size: .78rem; }
+  .messages-card__form textarea { width: 100%; resize: vertical; border: 1px solid rgb(219 199 255 / 18%); border-radius: .8rem; padding: .75rem .9rem; color: #f7f2ff; background: rgb(28 21 41 / 85%); font: inherit; font-size: .9rem; line-height: 1.5; }
+  .messages-card__form textarea:focus-visible { outline: 2px solid #67e8f9; outline-offset: 1px; }
+  .messages-card__live, .messages-card__feedback { font-size: .75rem; line-height: 1.5; }
+  .messages-card__live { color: #fcd34d; }
+  .messages-card__live.is-live { color: #8ceade; }
+  .messages-card__feedback { color: #8ceade; }
+  .messages-card__feedback.is-error { color: #fca5a5; }
+  .messages-card__actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .messages-card__actions button { border: 1px solid transparent; border-radius: .65rem; padding: .55rem .9rem; font-size: .8rem; font-weight: 700; cursor: pointer; transition: background .15s ease, opacity .15s ease; }
+  .messages-card__actions button:disabled { cursor: wait; opacity: .55; }
+  .messages-card__actions .is-ghost { border-color: rgb(219 199 255 / 25%); color: #e9dcff; background: transparent; }
+  .messages-card__actions .is-ghost:hover { background: rgb(219 199 255 / 8%); }
+  .messages-card__actions .is-wall { color: #e9dcff; background: rgb(168 85 247 / 22%); }
+  .messages-card__actions .is-wall:hover { background: rgb(168 85 247 / 32%); }
+  .messages-card__actions .is-stream { color: #171321; background: #67e8f9; }
+  .messages-card__actions .is-stream:hover { background: #a5f3fc; }
+  .messages-card__message { border-radius: .8rem; padding: .75rem .9rem; color: #f7f2ff; background: rgb(255 255 255 / 5%); font-size: .88rem; line-height: 1.6; }
+  @media (max-width: 640px) {
+    .messages-summary { flex-wrap: wrap; padding: .9rem; }
+    .messages-summary__hint { margin-left: 0; }
+    .messages-card { padding: .9rem; }
+    .messages-card__header { flex-direction: column; gap: .6rem; }
+  }
+</style>
+
+<script src="@/components/shared/message-triggers.ts"></script>

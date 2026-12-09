@@ -4,12 +4,13 @@ import DonorDashboardLayout from "./_components/DonorDashboardLayout.astro";
 import Donations from "./_views/Donations.astro";
 import Comments from "./_views/Comments.astro";
 import Snacks from "./_views/Snacks.astro";
+import Messages from "./_views/Messages.astro";
 import Settings from "./_views/Settings.astro";
 import { GetDonorDashboard } from "@/application/use-cases/stats/get-donor-dashboard";
 import { D1AuthRepository } from "@/infrastructure/database/auth.repository";
 import { D1DonorDashboardRepository } from "@/infrastructure/database/donor-dashboard.repository";
 
-const views = { donations: Donations, comments: Comments, snacks: Snacks, settings: Settings } as const;
+const views = { donations: Donations, comments: Comments, snacks: Snacks, messages: Messages, settings: Settings } as const;
 type ViewKey = keyof typeof views;
 
 const sessionUser = Astro.locals.user;
@@ -35,6 +36,7 @@ const pageTitles = {
   donations: "Donaciones",
   comments: "Comentarios",
   snacks: "Snacks comprados",
+  messages: "Mensajes disponibles",
   settings: "Settings",
 } as const;
 ---

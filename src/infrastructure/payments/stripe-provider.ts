@@ -378,6 +378,9 @@ function verifyTipCheckout(
       status: isFailure ? "failed" : "completed",
       orderId,
       tipId,
+      donorId: metadata?.donorId && isValidUuid(metadata.donorId)
+        ? metadata.donorId
+        : null,
       quantity,
       unitPrice: unitAmountMinor / 100,
       total: amountTotal / 100,

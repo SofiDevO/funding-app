@@ -85,6 +85,8 @@ export interface VerifiedTipOrder {
   status: "completed" | "failed";
   orderId: string;
   tipId: string;
+  /** Authenticated donor id from signed Checkout metadata; null for guests. */
+  donorId: string | null;
   quantity: number;
   unitPrice: number;
   total: number;

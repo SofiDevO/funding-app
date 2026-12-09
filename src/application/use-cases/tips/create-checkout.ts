@@ -45,6 +45,7 @@ export class CreateTipCheckout {
       quantity: data.quantity,
       unitPrice: unitAmountMinor / 100,
       total: (unitAmountMinor * data.quantity) / 100,
+      donorId: data.donorId ?? null,
       userName,
       userEmail,
       paymentId: session.sessionId,

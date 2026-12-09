@@ -12,6 +12,7 @@ interface TipOrderRow {
   quantity: number;
   unit_price: number;
   total: number;
+  donor_id: string | null;
   user_name: string;
   user_email: string;
   message: string | null;
@@ -28,8 +29,8 @@ export class D1TipOrderRepository implements TipOrderRepository {
     await this.db
       .prepare(
         `INSERT INTO tip_orders
-           (id, tip_id, quantity, unit_price, total, user_name, user_email, payment_id, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+           (id, tip_id, quantity, unit_price, total, donor_id, user_name, user_email, payment_id, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
          ON CONFLICT(id) DO NOTHING`,
       )
       .bind(
@@ -38,6 +39,7 @@ export class D1TipOrderRepository implements TipOrderRepository {
         data.quantity,
         data.unitPrice,
         data.total,
+        data.donorId,
         data.userName,
         data.userEmail,
         data.paymentId,
@@ -54,8 +56,8 @@ export class D1TipOrderRepository implements TipOrderRepository {
     await this.db
       .prepare(
         `INSERT INTO tip_orders
-           (id, tip_id, quantity, unit_price, total, user_name, user_email, payment_id, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+           (id, tip_id, quantity, unit_price, total, donor_id, user_name, user_email, payment_id, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            payment_id = excluded.payment_id,
            status = CASE
@@ -69,7 +71,8 @@ export class D1TipOrderRepository implements TipOrderRepository {
            user_email = CASE
              WHEN excluded.user_email != '' THEN excluded.user_email
              ELSE tip_orders.user_email
-           END
+           END,
+           donor_id = COALESCE(tip_orders.donor_id, excluded.donor_id)
          WHERE tip_orders.payment_id IS NULL
             OR tip_orders.payment_id = excluded.payment_id`,
       )
@@ -79,6 +82,7 @@ export class D1TipOrderRepository implements TipOrderRepository {
         data.quantity,
         data.unitPrice,
         data.total,
+        data.donorId,
         data.userName,
         data.userEmail,
         data.paymentId,
@@ -92,7 +96,7 @@ export class D1TipOrderRepository implements TipOrderRepository {
       this.db,
       `SELECT o.id, o.tip_id, t.product_name, t.product_image,
               o.quantity, o.unit_price, o.total, o.user_name, o.user_email, o.message,
-              o.payment_id, o.status, o.created_at
+              o.donor_id, o.payment_id, o.status, o.created_at
        FROM tip_orders o
        JOIN tips t ON t.id = o.tip_id
        WHERE o.payment_id = ?
@@ -109,6 +113,7 @@ export class D1TipOrderRepository implements TipOrderRepository {
       quantity: Number(row.quantity),
       unitPrice: Number(row.unit_price),
       total: Number(row.total),
+      donorId: row.donor_id,
       userName: row.user_name,
       userEmail: row.user_email,
       message: row.message,

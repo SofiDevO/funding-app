@@ -11,6 +11,7 @@ import { env } from "cloudflare:workers";
 import type { AppEnv } from "@/types/env";
 import { D1DonationRepository } from "@/infrastructure/database/donation.repository";
 import { D1TipOrderRepository } from "@/infrastructure/database/tip-order.repository";
+import { D1MessageTriggerRepository } from "@/infrastructure/database/message-trigger.repository";
 import { StripeProvider } from "@/infrastructure/payments/stripe-provider";
 import { UnauthorizedError } from "../errors/http-error";
 
@@ -45,6 +46,12 @@ webhooks.post("/stripe", async (c) => {
 
   if (order.kind === "tip") {
     await new D1TipOrderRepository(c.get("db")).recordStripeResult(order);
+    if (order.status === "completed") {
+      await new D1MessageTriggerRepository(c.get("db")).grantForTipOrder(
+        order.orderId,
+        order.donorId,
+      );
+    }
     return c.json({ received: true, type: "tip", status: order.status });
   }
 
@@ -52,7 +59,8 @@ webhooks.post("/stripe", async (c) => {
   // donante no cubrio las comisiones. `amount` guarda lo realmente cobrado.
   // `settle()` es idempotente: un retry del mismo `paymentId` no vuelve a
   // sumar a `goals.current_amount`.
-  const credited = await new D1DonationRepository(c.get("db")).settle({
+  const donations = new D1DonationRepository(c.get("db"));
+  const credited = await donations.settle({
     goalId: order.goalId,
     donorId: order.donorId,
     userName: order.userName,
@@ -61,6 +69,16 @@ webhooks.post("/stripe", async (c) => {
     credited: order.intendedAmount ?? order.amount,
     paymentId: order.paymentId,
   });
+
+  if (order.donorId) {
+    const donation = await donations.findByPaymentID(order.paymentId);
+    if (donation) {
+      await new D1MessageTriggerRepository(c.get("db")).grantForDonation(
+        donation.id,
+        order.donorId,
+      );
+    }
+  }
 
   // TODO(OBS): emitir el evento `donation` via WebSocket cuando exista el
   // modulo de broadcast ([[OBS WebSocket Feature]]).

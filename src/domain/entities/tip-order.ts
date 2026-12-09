@@ -7,6 +7,7 @@ export interface TipOrder {
   quantity: number;
   unitPrice: number;
   total: number;
+  donorId: string | null;
   userName: string;
   userEmail: string;
   message: string | null;
@@ -21,6 +22,7 @@ export interface TipOrderCreate {
   quantity: number;
   unitPrice: number;
   total: number;
+  donorId: string | null;
   userName: string;
   userEmail: string;
   paymentId: string;

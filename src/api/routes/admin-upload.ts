@@ -1,7 +1,10 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { z } from "zod";
 
 import type { AppEnv } from "@/types/env";
+import { CleanupOrphanImages } from "@/application/use-cases/uploads/cleanup-orphan-images";
+import { D1MediaReferenceRepository } from "@/infrastructure/database/media-reference.repository";
 import { BadRequestError } from "../errors/http-error";
 import { hasExpectedImageSignature, IMAGE_TYPES } from "../lib/image-file";
 import { requireAdmin } from "../middleware/auth";
@@ -12,6 +15,12 @@ const MAX_MULTIPART_BYTES = MAX_UPLOAD_BYTES + 512 * 1024;
 /** Logical R2 folders the client may target; anything else is rejected. */
 const UPLOAD_FOLDERS = new Set(["goals", "tips"]);
 const DEFAULT_FOLDER = "goals";
+
+const cleanupQuerySchema = z.object({
+  dryRun: z.enum(["0", "1"]).optional(),
+  maxAgeSeconds: z.coerce.number().int().min(0).max(31_536_000).optional(),
+  limit: z.coerce.number().int().min(1).max(1000).optional(),
+});
 
 const adminUpload = new Hono<AppEnv>();
 
@@ -75,5 +84,32 @@ adminUpload.post(
     return c.json({ url, key }, 201);
   },
 );
+
+/**
+ * Manual run of the orphan cleanup. With `dryRun=1` it only reports the
+ * candidates; otherwise it deletes unreferenced objects older than
+ * `maxAgeSeconds` (24 h by default).
+ */
+adminUpload.post("/cleanup", requireAdmin, async (c) => {
+  const parsed = cleanupQuerySchema.safeParse({
+    dryRun: c.req.query("dryRun"),
+    maxAgeSeconds: c.req.query("maxAgeSeconds"),
+    limit: c.req.query("limit"),
+  });
+  if (!parsed.success) {
+    throw new BadRequestError("Parámetros de limpieza no válidos");
+  }
+
+  const report = await new CleanupOrphanImages(
+    c.get("r2"),
+    new D1MediaReferenceRepository(c.get("db")),
+  ).execute({
+    dryRun: parsed.data.dryRun === "1",
+    olderThanSeconds: parsed.data.maxAgeSeconds,
+    limit: parsed.data.limit,
+  });
+
+  return c.json({ report });
+});
 
 export default adminUpload;

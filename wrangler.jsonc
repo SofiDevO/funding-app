@@ -5,7 +5,10 @@
 		"global_fetch_strictly_public"
 	],
 	"name": "funding-app",
-	"main": "@astrojs/cloudflare/entrypoints/server",
+	"main": "./src/worker-entry.ts",
+	"triggers": {
+		"crons": ["0 3 * * *"],
+	},
 	"assets": {
 		"directory": "./dist",
 		"binding": "ASSETS",

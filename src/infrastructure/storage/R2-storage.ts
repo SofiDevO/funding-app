@@ -1,6 +1,10 @@
-import type { StorageService } from "@/domain/interfaces/storage-service";
+import type {
+  StorageService,
+  StoredImagePage,
+} from "@/domain/interfaces/storage-service";
 
 const MEDIA_ROUTE_PREFIX = "/api/media/images/";
+const AVATAR_ROUTE_PREFIX = "/api/media/avatars/";
 
 /** Decodes and validates a logical key before it can reach `bucket.delete`. */
 function normalizeKey(rawKey: string): string | null {
@@ -45,6 +49,34 @@ export class R2Storage implements StorageService {
     await this.bucket.delete(this.buildKey(imageKey));
   }
 
+  async deleteMany(imageKeys: string[]): Promise<void> {
+    const keys = imageKeys.filter((key) => key.trim());
+    if (keys.length === 0) return;
+
+    // R2 accepts up to 1000 keys per delete call.
+    for (let index = 0; index < keys.length; index += 1000) {
+      await this.bucket.delete(
+        keys.slice(index, index + 1000).map((key) => this.buildKey(key)),
+      );
+    }
+  }
+
+  async list(prefix = "", cursor?: string): Promise<StoredImagePage> {
+    const result = await this.bucket.list({
+      prefix: this.buildKey(prefix),
+      cursor,
+    });
+
+    return {
+      images: result.objects.map((object) => ({
+        key: object.key.slice("images/".length),
+        uploaded: object.uploaded,
+      })),
+      truncated: result.truncated,
+      cursor: result.truncated ? result.cursor : undefined,
+    };
+  }
+
   getUrl(imageKey: string): string {
     const base = this.baseUrl.endsWith("/") ? this.baseUrl : `${this.baseUrl}/`;
 
@@ -67,6 +99,9 @@ export class R2Storage implements StorageService {
     const path = url.split(/[?#]/, 1)[0];
     if (path.startsWith(MEDIA_ROUTE_PREFIX)) {
       return normalizeKey(path.slice(MEDIA_ROUTE_PREFIX.length));
+    }
+    if (path.startsWith(AVATAR_ROUTE_PREFIX)) {
+      return normalizeKey(`avatars/${path.slice(AVATAR_ROUTE_PREFIX.length)}`);
     }
 
     let target: URL;

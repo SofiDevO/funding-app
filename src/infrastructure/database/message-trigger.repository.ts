@@ -178,4 +178,12 @@ export class D1MessageTriggerRepository implements MessageTriggerRepository {
     const results = await this.db.batch([source, state]);
     return (results[0]?.meta.changes ?? 0) > 0 && (results[1]?.meta.changes ?? 0) > 0;
   }
+
+  async markSent(id: string): Promise<boolean> {
+    const result = await this.db.prepare(
+      `UPDATE message_triggers SET status = 'sent'
+       WHERE id = ? AND status = 'queued'`,
+    ).bind(id).run();
+    return (result.meta.changes ?? 0) > 0;
+  }
 }

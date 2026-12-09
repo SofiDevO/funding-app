@@ -9,9 +9,26 @@
 	"triggers": {
 		"crons": ["0 3 * * *"],
 	},
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "OBS_BROADCASTER",
+				"class_name": "ObsBroadcaster",
+			},
+		],
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": ["ObsBroadcaster"],
+		},
+	],
 	"assets": {
 		"directory": "./dist",
 		"binding": "ASSETS",
+	},
+	"ai": {
+		"binding": "AI",
 	},
 	"observability": {
 		"enabled": false,

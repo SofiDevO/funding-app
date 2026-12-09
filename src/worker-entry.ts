@@ -1,5 +1,7 @@
 import { handle } from "@astrojs/cloudflare/handler";
 
+export { ObsBroadcaster } from "@/infrastructure/realtime/obs-broadcaster";
+
 import { CleanupOrphanImages } from "@/application/use-cases/uploads/cleanup-orphan-images";
 import { D1MediaReferenceRepository } from "@/infrastructure/database/media-reference.repository";
 import { R2Storage } from "@/infrastructure/storage/R2-storage";

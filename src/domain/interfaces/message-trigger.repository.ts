@@ -14,4 +14,6 @@ export interface MessageTriggerRepository {
   saveDraft(id: string, donorId: string, message: string): Promise<boolean>;
   publishToWall(id: string, donorId: string, message: string): Promise<boolean>;
   queueForStream(id: string, donorId: string, message: string): Promise<boolean>;
+  /** Marks a queued trigger as delivered after the overlay acknowledges it. */
+  markSent(id: string): Promise<boolean>;
 }

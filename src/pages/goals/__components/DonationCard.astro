@@ -51,7 +51,7 @@ const donor = Astro.locals.user?.role === "donor" ? Astro.locals.user : null;
     <p class="text-xs leading-5 text-white/40">
       {
         donor
-          ? "La donación se asociará a tu cuenta. Stripe precargará el correo de tu perfil."
+          ? "La donación se asociará a tu cuenta. En Stripe podrás usar el correo de pago que prefieras."
           : "Sin sesión de donante, Stripe te pedirá un correo y la donación no se asociará a una cuenta."
       }
     </p>

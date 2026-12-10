@@ -68,12 +68,14 @@ export class StripeProvider implements PaymentProvider, TipCheckoutProvider {
     );
     body.set("cancel_url", params.origin);
 
-    // Authenticated donors arrive with the account email prefilled. Store the
-    // verified account identity in signed Checkout metadata as well: Checkout
-    // may let the customer edit the receipt email, but that must not unlink the
-    // donation from the logged-in donor's account.
+    // The verified account identity travels in signed Checkout metadata so
+    // the donation stays linked to the donor account. customer_email is
+    // deliberately NOT set: Stripe locks a server-prefilled email, and a
+    // donor may pay with a different inbox than their account email, so
+    // Checkout asks for an editable payment email instead. The webhook
+    // prefers the email captured by Checkout and uses donorEmail only as a
+    // fallback.
     if (params.donorId && params.userEmail) {
-      body.set("customer_email", params.userEmail);
       body.set("metadata[donorId]", params.donorId);
       body.set("metadata[donorEmail]", params.userEmail);
       body.set("metadata[donorName]", params.userName);
@@ -161,8 +163,10 @@ export class StripeProvider implements PaymentProvider, TipCheckoutProvider {
       body.set(`payment_intent_data[metadata][${key}]`, value);
     }
 
+    // Sin customer_email: Stripe pide un correo de pago editable (el donante
+    // puede usar otro distinto al de su cuenta); donorId en metadata conserva
+    // el vinculo con la cuenta.
     if (params.donorId && params.userEmail) {
-      body.set("customer_email", params.userEmail);
       body.set("metadata[donorId]", params.donorId);
       body.set("metadata[donorEmail]", params.userEmail);
       body.set("metadata[donorName]", params.userName);
@@ -284,8 +288,9 @@ export class StripeProvider implements PaymentProvider, TipCheckoutProvider {
           session.customer_details?.name ??
           session.customer_details?.email ?? "",
         userEmail:
+          session.customer_details?.email ??
           session.metadata?.donorEmail ??
-          session.customer_details?.email ?? session.customer_email ?? "",
+          session.customer_email ?? "",
         amount: amountTotal / 100,
         intendedAmount: parseMetadataAmount(session.metadata?.intendedAmount),
         paymentId,
@@ -390,8 +395,8 @@ function verifyTipCheckout(
         session?.customer_details?.email ??
         "",
       userEmail:
-        metadata?.donorEmail ??
         session?.customer_details?.email ??
+        metadata?.donorEmail ??
         session?.customer_email ??
         "",
       paymentId,

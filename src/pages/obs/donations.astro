@@ -24,7 +24,7 @@ const alertVideo = "/alerts/afc8e396-91ff-4665-818a-ef5e298e932d.webm";
     <title>Alerta de donaciones</title>
     <style>
       :root {
-        --accent: #f3d2ff;
+        --accent: #46f5bc;
         --ink: #ffffff;
         --muted: #cdbfe0;
       }
@@ -95,16 +95,17 @@ const alertVideo = "/alerts/afc8e396-91ff-4665-818a-ef5e298e932d.webm";
         margin: 0;
         transform: translate(-50%, -50%);
         overflow: hidden;
-        font-size: 42px;
+        font-size: 56px;
         line-height: 1.1;
-        font-weight: 900;
+        font-weight: bold;
         letter-spacing: -0.01em;
         text-align: center;
         text-wrap: balance;
         overflow-wrap: anywhere;
+        color: var(--accent);
         text-shadow:
-          0 3px 14px rgba(0, 0, 0, 0.9),
-          0 0 26px rgba(88, 28, 135, 0.6);
+          0 0 26px rgba(70, 245, 188, 0.55),
+          0 3px 14px rgba(0, 0, 0, 0.9);
       }
 
       .caption {
@@ -127,12 +128,12 @@ const alertVideo = "/alerts/afc8e396-91ff-4665-818a-ef5e298e932d.webm";
           0 0 26px rgba(88, 28, 135, 0.6);
       }
 
-      .caption strong {
+      .caption :global(strong) {
         color: var(--accent);
         font-weight: 900;
         white-space: nowrap;
         text-shadow:
-          0 0 22px rgba(214, 150, 255, 0.85),
+          0 0 22px rgba(70, 245, 188, 0.75),
           0 3px 14px rgba(0, 0, 0, 0.9);
       }
 

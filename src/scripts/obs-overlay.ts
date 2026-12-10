@@ -231,7 +231,7 @@ function start(stage: HTMLElement): void {
 
   /** Donor above the frame; the frame holds only the action and the target. */
   function renderCaption(alert: ObsAlert): void {
-    donor.textContent = alert.donorName;
+    donor.textContent = `@${alert.donorName}`;
 
     if (alert.kind === "donation") {
       const amount = document.createElement("strong");
@@ -250,7 +250,7 @@ function start(stage: HTMLElement): void {
 
     const frameHeight = frame.clientHeight;
     const donorRoom = frameHeight > 0 ? Math.round(frameHeight * 0.09) : undefined;
-    fit(donor, 46, 24, donorRoom);
+    fit(donor, 56, 26, donorRoom);
 
     // The caption starts at 44% of the frame and may wrap downward until 59%,
     // inside the alert bubble, so a long message grows in height before it is

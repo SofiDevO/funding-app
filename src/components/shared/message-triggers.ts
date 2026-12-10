@@ -1,7 +1,7 @@
 // Client actions for /dashboard/messages.
 // Each available trigger can save a draft, publish to the wall, or queue for
-// the stream. The live state only hides the stream action; the server remains
-// the owner of the trigger state.
+// the stream. The live state is only informative: the Durable Object queue
+// holds the alert until the overlay connects, so publishing works offline.
 
 type LiveState = "live" | "offline" | "unknown";
 
@@ -45,7 +45,6 @@ function initCard(card: Element, liveState: LiveState) {
 
   const id = card instanceof HTMLElement ? card.dataset.triggerId : undefined;
   const textarea = card.querySelector<HTMLTextAreaElement>("[data-trigger-message]");
-  const streamButton = card.querySelector<HTMLButtonElement>('[data-action="stream"]');
   const liveNote = card.querySelector<HTMLElement>("[data-live-note]");
   if (!id || !textarea) return;
 
@@ -56,14 +55,11 @@ function initCard(card: Element, liveState: LiveState) {
       liveNote.classList.add("is-live");
     } else if (liveState === "offline") {
       liveNote.textContent =
-        "El canal está offline: si publicas ahora solo aparecerá en el muro. Puedes guardarlo para después.";
+        "El canal está offline: tu mensaje quedará en cola y sonará cuando el overlay se conecte.";
     } else {
       liveNote.textContent =
-        "No pudimos verificar el estado del stream. Puedes publicar en el muro o guardar el mensaje.";
+        "No pudimos verificar el estado del stream: tu mensaje quedará en cola y sonará cuando el overlay se conecte.";
     }
-  }
-  if (streamButton && liveState !== "live") {
-    streamButton.hidden = true;
   }
 
   card.querySelectorAll<HTMLButtonElement>("[data-action]").forEach((button) => {

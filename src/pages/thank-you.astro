@@ -219,7 +219,6 @@ export const prerender = false;
     const note = document.querySelector("[data-live-note]");
     if (!note) return;
     const text = note.querySelector("[data-live-text]");
-    const streamBtn = document.querySelector("[data-requires-live]");
 
     try {
       const res = await fetch("/api/twitch/live", { cache: "no-store" });
@@ -227,15 +226,14 @@ export const prerender = false;
       const data = await res.json();
       if (data.live === true) {
         note.dataset.liveState = "live";
-        if (text) text.textContent = "El canal está en vivo. Puedes enviar tu mensaje al stream.";
-        if (streamBtn) streamBtn.hidden = false;
+        if (text) text.textContent = "El canal está en vivo. Tu mensaje sonará en el stream al enviarlo.";
       } else {
         note.dataset.liveState = "offline";
-        if (text) text.textContent = "El canal está offline. Si publicas ahora solo aparecerá en el muro; puedes guardarlo para después.";
+        if (text) text.textContent = "El canal está offline. Tu mensaje quedará en cola y sonará cuando el overlay se conecte.";
       }
     } catch {
       note.dataset.liveState = "unknown";
-      if (text) text.textContent = "No pudimos verificar si el canal está en vivo. Puedes publicar en el muro o guardar el mensaje.";
+      if (text) text.textContent = "No pudimos verificar si el canal está en vivo. Tu mensaje quedará en cola y sonará cuando el overlay se conecte.";
     }
   }
 

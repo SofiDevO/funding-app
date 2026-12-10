@@ -52,7 +52,7 @@ def add_cors_headers(response: Response) -> Response:
 
 @app.get("/health")
 def health() -> Response:
-    return jsonify(ok=True)
+    return jsonify(ok=True, voice=os.path.basename(MODEL_PATH))
 
 
 @app.post("/tts")

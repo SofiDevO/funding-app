@@ -9,7 +9,8 @@ WORKDIR /app
 COPY app.py ./app.py
 RUN python -m piper_tts.download_voices es_MX-ald-medium --data-dir /app/voices \
     && python -m piper_tts.download_voices es_MX-claude-high --data-dir /app/voices \
-    && python -m piper_tts.download_voices es_ES-davefx-medium --data-dir /app/voices
+    && python -m piper_tts.download_voices es_ES-davefx-medium --data-dir /app/voices \
+    && python -m piper_tts.download_voices es_ES-sharvard-medium --data-dir /app/voices
 
 EXPOSE 5001
 CMD ["python", "app.py"]

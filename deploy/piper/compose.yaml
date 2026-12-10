@@ -1,0 +1,26 @@
+services:
+  piper:
+    build: .
+    container_name: piper-tts
+    # Intentionally not autostarted: start.sh/stop.sh control it manually so the
+    # home server only spends CPU/RAM on Piper during tests and streams.
+    restart: "no"
+    # Caps protect the other services on this small host (Jellyfin and the
+    # *arr stack): at most 2 cores and 800 MB, with a 256 MB reservation.
+    cpus: "2.0"
+    mem_limit: 800m
+    mem_reservation: 256m
+    ports:
+      - "${BIND_IP:-192.168.100.50}:5001:5001"
+    environment:
+      - ORT_DISABLE_TELEMETRY=1
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/health', timeout=5)"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s

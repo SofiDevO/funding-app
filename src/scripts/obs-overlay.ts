@@ -39,6 +39,8 @@ const GAP_MS = 1_000;
 /** Used when neither Workers AI nor the browser has a voice. */
 const SILENT_WAIT_MS = 8_000;
 const TTS_TIMEOUT_MS = 15_000;
+/** Local Piper synthesis on a small home server can take longer than the cloud. */
+const LOCAL_TTS_TIMEOUT_MS = 30_000;
 const AUDIO_TIMEOUT_MS = 45_000;
 /** Tiny silent WAV used to prime the speech element on the first gesture. */
 const SILENT_WAV =
@@ -50,6 +52,7 @@ if (root) start(root);
 function start(stage: HTMLElement): void {
   const token = stage.dataset.token ?? "";
   const speechUrl = stage.dataset.speechUrl ?? "/api/obs/tts";
+  const localTtsUrl = stage.dataset.localTtsUrl ?? "";
   const entrySoundUrl = stage.dataset.entrySound ?? "";
   const alertVideoUrl = stage.dataset.alertVideo ?? "";
 
@@ -266,13 +269,17 @@ function start(stage: HTMLElement): void {
     playSound(entrySound);
     const videoDone = playVideo();
 
+    // Start generating the speech right away, in parallel with the intro, so
+    // synthesis latency hides behind the video instead of delaying the voice.
+    const speechBlob = fetchSpeechBlob(alert.speech, speechUrl, token, localTtsUrl);
+
     // The video opens its own frame first; the text fades in after the intro
     // so it never covers that animation.
     await wait(TEXT_DELAY_MS);
     frame.classList.add("has-text");
 
     await wait(SPEECH_DELAY_MS - TEXT_DELAY_MS);
-    await speak(alert.speech, speechUrl, token, speechAudio);
+    await speakPrefetched(speechBlob, alert.speech, speechAudio);
 
     await videoDone;
     await wait(HOLD_AFTER_MS);
@@ -377,17 +384,35 @@ function start(stage: HTMLElement): void {
   connect();
 }
 
-/** Plays the alert speech, falling back to the browser voice and then silence. */
-async function speak(
+/**
+ * Generates the alert speech through the chain Workers AI, then the local
+ * Piper service. Returns null when neither produced audio.
+ */
+async function fetchSpeechBlob(
   text: string,
   speechUrl: string,
   token: string,
+  localTtsUrl: string,
+): Promise<Blob | null> {
+  const clean = text.trim();
+  if (clean.length === 0) return null;
+
+  const cloudBlob = await fetchSpeech(clean, speechUrl, token);
+  if (cloudBlob) return cloudBlob;
+
+  return fetchLocalSpeech(clean, localTtsUrl);
+}
+
+/** Plays speech generated earlier; falls back to the browser voice, then silence. */
+async function speakPrefetched(
+  speechBlob: Promise<Blob | null>,
+  text: string,
   speechAudio: HTMLAudioElement,
 ): Promise<void> {
   const clean = text.trim();
   if (clean.length === 0) return;
 
-  const blob = await fetchSpeech(clean, speechUrl, token);
+  const blob = await speechBlob;
   if (blob) {
     const played = await playBlob(blob, speechAudio);
     if (played) return;
@@ -397,6 +422,29 @@ async function speak(
   if (spoken) return;
 
   await wait(SILENT_WAIT_MS);
+}
+
+async function fetchLocalSpeech(text: string, localTtsUrl: string): Promise<Blob | null> {
+  if (!localTtsUrl) return null;
+
+  try {
+    const response = await fetch(localTtsUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+      signal: AbortSignal.timeout(LOCAL_TTS_TIMEOUT_MS),
+    });
+    if (!response.ok) {
+      console.warn(`OBS overlay local TTS failed with status ${response.status}; falling back to the browser voice`);
+      return null;
+    }
+
+    const blob = await response.blob();
+    return blob.size > 0 ? blob : null;
+  } catch {
+    console.warn("OBS overlay local TTS unreachable; falling back to the browser voice");
+    return null;
+  }
 }
 
 async function fetchSpeech(
@@ -415,7 +463,7 @@ async function fetchSpeech(
       signal: AbortSignal.timeout(TTS_TIMEOUT_MS),
     });
     if (!response.ok) {
-      console.warn(`OBS overlay TTS request failed with status ${response.status}; falling back to the browser voice`);
+      console.warn(`OBS overlay TTS request failed with status ${response.status}; trying fallback voices`);
       return null;
     }
 

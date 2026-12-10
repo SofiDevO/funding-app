@@ -40,6 +40,9 @@ const GAP_MS = 1_000;
 const SILENT_WAIT_MS = 8_000;
 const TTS_TIMEOUT_MS = 15_000;
 const AUDIO_TIMEOUT_MS = 45_000;
+/** Tiny silent WAV used to prime the speech element on the first gesture. */
+const SILENT_WAV =
+  "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 
 const root = document.getElementById("obs-root");
 if (root) start(root);
@@ -57,6 +60,7 @@ function start(stage: HTMLElement): void {
   const caption = required<HTMLElement>("alert-caption");
   const status = required<HTMLElement>("status");
   const statusText = required<HTMLElement>("status-text");
+  const soundHint = required<HTMLElement>("sound-hint");
 
   const queue: ObsAlert[] = [];
   const seen = new Set<string>();
@@ -75,6 +79,27 @@ function start(stage: HTMLElement): void {
   });
 
   const entrySound = createSound(entrySoundUrl);
+  // One shared element for every speech clip: priming it on the first user
+  // gesture unlocks later playback, unlike a fresh Audio per alert.
+  const speechAudio = new Audio();
+  speechAudio.preload = "auto";
+  let audioUnlocked = false;
+
+  const isLocal =
+    window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1";
+  if (isLocal) soundHint.hidden = false;
+
+  function unlockAudio(): void {
+    if (audioUnlocked) return;
+    audioUnlocked = true;
+    soundHint.hidden = true;
+    prime(entrySound);
+    prime(speechAudio, SILENT_WAV);
+  }
+
+  document.addEventListener("pointerdown", unlockAudio);
+  document.addEventListener("keydown", unlockAudio);
   if (alertVideoUrl) {
     video.src = alertVideoUrl;
     video.load();
@@ -228,7 +253,7 @@ function start(stage: HTMLElement): void {
     frame.classList.add("has-text");
 
     await wait(SPEECH_DELAY_MS - TEXT_DELAY_MS);
-    await speak(alert.speech, speechUrl, token);
+    await speak(alert.speech, speechUrl, token, speechAudio);
 
     await videoDone;
     await wait(HOLD_AFTER_MS);
@@ -338,13 +363,14 @@ async function speak(
   text: string,
   speechUrl: string,
   token: string,
+  speechAudio: HTMLAudioElement,
 ): Promise<void> {
   const clean = text.trim();
   if (clean.length === 0) return;
 
   const blob = await fetchSpeech(clean, speechUrl, token);
   if (blob) {
-    const played = await playBlob(blob);
+    const played = await playBlob(blob, speechAudio);
     if (played) return;
   }
 
@@ -378,9 +404,9 @@ async function fetchSpeech(
   }
 }
 
-function playBlob(blob: Blob): Promise<boolean> {
+function playBlob(blob: Blob, audio: HTMLAudioElement): Promise<boolean> {
   const url = URL.createObjectURL(blob);
-  const audio = new Audio(url);
+  audio.src = url;
 
   return new Promise<boolean>((resolve) => {
     let settled = false;
@@ -388,6 +414,8 @@ function playBlob(blob: Blob): Promise<boolean> {
       if (settled) return;
       settled = true;
       window.clearTimeout(timer);
+      audio.onended = null;
+      audio.onerror = null;
       URL.revokeObjectURL(url);
       resolve(played);
     };
@@ -396,8 +424,36 @@ function playBlob(blob: Blob): Promise<boolean> {
     audio.onended = () => finish(true);
     audio.onerror = () => finish(false);
 
-    audio.play().catch(() => finish(false));
+    audio.play().catch((error: unknown) => {
+      console.warn(
+        "OBS overlay speech blocked by the autoplay policy; click the page to enable audio",
+        error,
+      );
+      finish(false);
+    });
   });
+}
+
+/**
+ * Plays an element inside the first user gesture so later playback is
+ * allowed, then rewinds it without making a sound.
+ */
+function prime(audio: HTMLAudioElement | null, src?: string): void {
+  if (!audio || !audio.paused) return;
+  if (src) audio.src = src;
+
+  const wasMuted = audio.muted;
+  audio.muted = true;
+  audio
+    .play()
+    .then(() => {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.muted = wasMuted;
+    })
+    .catch(() => {
+      audio.muted = wasMuted;
+    });
 }
 
 function speakLocally(text: string): Promise<boolean> {
@@ -461,8 +517,11 @@ function playSound(audio: HTMLAudioElement | null): void {
   } catch {
     // Not loaded yet; play() starts from the beginning anyway.
   }
-  audio.play().catch(() => {
-    // Autoplay may be blocked; the visual alert still runs.
+  audio.play().catch((error: unknown) => {
+    console.warn(
+      "OBS overlay entry sound blocked by the autoplay policy; click the page to enable audio",
+      error,
+    );
   });
 }
 

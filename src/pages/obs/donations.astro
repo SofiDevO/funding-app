@@ -216,6 +216,22 @@ const alertVideo = "/alerts/afc8e396-91ff-4665-818a-ef5e298e932d.webm";
         background: #74d99a;
         box-shadow: 0 0 12px rgba(116, 217, 154, 0.8);
       }
+
+      .sound-hint {
+        position: absolute;
+        left: 50%;
+        bottom: 30px;
+        transform: translateX(-50%);
+        padding: 12px 24px;
+        border-radius: 999px;
+        border: 1px solid rgba(70, 245, 188, 0.55);
+        background: rgba(8, 4, 14, 0.78);
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: var(--accent);
+        white-space: nowrap;
+      }
     </style>
   </head>
   <body>
@@ -245,6 +261,9 @@ const alertVideo = "/alerts/afc8e396-91ff-4665-818a-ef5e298e932d.webm";
           <div class="status" id="status">
             <span class="status-dot"></span>
             <span id="status-text">Conectando</span>
+          </div>
+          <div class="sound-hint" id="sound-hint" hidden>
+            Clic en cualquier parte para activar el sonido
           </div>
         </div>
       ) : (

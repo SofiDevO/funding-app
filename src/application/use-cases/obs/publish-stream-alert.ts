@@ -70,13 +70,6 @@ export function buildObsAlert(
 ): ObsAlertPayload {
   const isDonation = trigger.sourceType === "goal";
   const quantity = isDonation ? null : (trigger.quantity ?? 1);
-  const amountLabel = Number.isInteger(trigger.amount)
-    ? String(trigger.amount)
-    : trigger.amount.toFixed(2);
-
-  const speech = isDonation
-    ? `${trigger.donorName} donó ${amountLabel} pesos. ${message}`
-    : `${trigger.donorName} te envió ${quantity} ${trigger.sourceTitle}. ${message}`;
 
   return {
     id: trigger.id,
@@ -85,7 +78,9 @@ export function buildObsAlert(
     amount: trigger.amount,
     currency: "MXN",
     message,
-    speech: truncateSpeech(speech),
+    // The voice reads only what the donor wrote; the overlay already shows the
+    // donor, the amount and the goal or product.
+    speech: truncateSpeech(message),
     sourceTitle: trigger.sourceTitle,
     quantity,
     createdAt: new Date().toISOString(),

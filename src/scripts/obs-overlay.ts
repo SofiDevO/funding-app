@@ -1,10 +1,10 @@
 /**
  * OBS donation overlay client.
  *
- * Connects to the broadcaster WebSocket, plays each alert sequentially with
- * Workers AI speech, and only then acknowledges it. An alert stays queued in the
- * Durable Object until the acknowledgement arrives, so a reload or a lost
- * connection replays what was not confirmed.
+ * Connects to the broadcaster WebSocket, plays the alert video with the
+ * caption, waits three seconds and then reads the donor message with Workers AI
+ * speech. An alert stays queued in the Durable Object until acknowledged, so a
+ * reload or a lost connection replays whatever was not confirmed.
  */
 
 type AlertKind = "donation" | "tip";
@@ -26,9 +26,13 @@ const MAX_QUEUE = 20;
 const MAX_SEEN = 200;
 const RECONNECT_MIN_MS = 1_000;
 const RECONNECT_MAX_MS = 30_000;
-/** Keeps a very short alert on screen long enough to be read. */
-const MIN_VISIBLE_MS = 3_500;
-/** Pause between two alerts so the overlay never chains them instantly. */
+/** Visual-only window before the donor message is read aloud. */
+const SPEECH_DELAY_MS = 3_000;
+/** Safety net in case the video never reports its end. */
+const VIDEO_TIMEOUT_MS = 30_000;
+/** Keeps the alert on screen a beat after everything finished. */
+const HOLD_AFTER_MS = 600;
+/** Pause between two alerts so they never chain instantly. */
 const GAP_MS = 1_000;
 /** Used when neither Workers AI nor the browser has a voice. */
 const SILENT_WAIT_MS = 8_000;
@@ -41,13 +45,12 @@ if (root) start(root);
 function start(stage: HTMLElement): void {
   const token = stage.dataset.token ?? "";
   const speechUrl = stage.dataset.speechUrl ?? "/api/obs/tts";
+  const entrySoundUrl = stage.dataset.entrySound ?? "";
+  const alertVideoUrl = stage.dataset.alertVideo ?? "";
 
-  const card = required<HTMLElement>("alert");
-  const badge = required<HTMLElement>("alert-badge");
-  const amount = required<HTMLElement>("alert-amount");
-  const donor = required<HTMLElement>("alert-donor");
-  const source = required<HTMLElement>("alert-source");
-  const message = required<HTMLElement>("alert-message");
+  const layer = required<HTMLElement>("alert");
+  const video = required<HTMLVideoElement>("alert-video");
+  const caption = required<HTMLElement>("alert-caption");
   const status = required<HTMLElement>("status");
   const statusText = required<HTMLElement>("status-text");
 
@@ -66,6 +69,12 @@ function start(stage: HTMLElement): void {
     currency: "MXN",
     maximumFractionDigits: 2,
   });
+
+  const entrySound = createSound(entrySoundUrl);
+  if (alertVideoUrl) {
+    video.src = alertVideoUrl;
+    video.load();
+  }
 
   function setStatus(state: "connected" | "reconnecting", text: string): void {
     status.dataset.state = state;
@@ -174,20 +183,12 @@ function start(stage: HTMLElement): void {
         const alert = queue.shift();
         if (!alert) break;
 
-        const startedAt = performance.now();
         try {
           await play(alert);
         } catch (error) {
           console.error("OBS overlay could not play the alert", error);
         }
 
-        const elapsed = performance.now() - startedAt;
-        if (elapsed < MIN_VISIBLE_MS) {
-          await wait(MIN_VISIBLE_MS - elapsed);
-        }
-
-        card.classList.remove("is-visible");
-        await wait(400);
         acknowledge(alert.id);
         await wait(GAP_MS);
       }
@@ -197,21 +198,61 @@ function start(stage: HTMLElement): void {
   }
 
   async function play(alert: ObsAlert): Promise<void> {
-    badge.textContent = alert.kind === "donation" ? "Donación" : "Snack";
-    amount.textContent = money.format(alert.amount);
+    renderCaption(alert);
+    layer.classList.add("is-visible");
+
+    playSound(entrySound);
+    const videoDone = playVideo();
+
+    await wait(SPEECH_DELAY_MS);
+    await speak(alert.speech, speechUrl, token);
+
+    await videoDone;
+    await wait(HOLD_AFTER_MS);
+
+    layer.classList.remove("is-visible");
+    await wait(320);
+  }
+
+  /** Shows donor, amount and goal, or donor and gifted product for a tip. */
+  function renderCaption(alert: ObsAlert): void {
+    const donor = document.createElement("strong");
     donor.textContent = alert.donorName;
-    source.textContent = alert.kind === "tip" && alert.quantity
-      ? `${alert.sourceTitle} x${alert.quantity}`
-      : alert.sourceTitle;
 
-    const text = alert.message.trim();
-    message.textContent = text;
-    message.classList.toggle("is-empty", text.length === 0);
+    const tail = document.createTextNode(
+      alert.kind === "donation"
+        ? ` ha donado ${money.format(alert.amount)} para ${alert.sourceTitle}`
+        : ` te ha invitado ${alert.sourceTitle}`,
+    );
 
-    card.classList.add("is-visible");
-    await wait(560);
+    caption.replaceChildren(donor, tail);
+  }
 
-    await speak(alert.speech || alert.message, speechUrl, token);
+  function playVideo(): Promise<void> {
+    return new Promise<void>((resolve) => {
+      let settled = false;
+      const finish = (): void => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        video.onended = null;
+        video.onerror = null;
+        video.pause();
+        resolve();
+      };
+
+      const timer = window.setTimeout(finish, VIDEO_TIMEOUT_MS);
+      video.onended = finish;
+      video.onerror = finish;
+
+      try {
+        video.currentTime = 0;
+      } catch {
+        // Metadata is not ready yet; play() restarts from the beginning.
+      }
+
+      video.play().catch(finish);
+    });
   }
 
   function acknowledge(id: string): void {
@@ -334,6 +375,25 @@ function pickSpanishVoice(
     spanish[0] ??
     null
   );
+}
+
+function createSound(url: string): HTMLAudioElement | null {
+  if (!url) return null;
+  const audio = new Audio(url);
+  audio.preload = "auto";
+  return audio;
+}
+
+function playSound(audio: HTMLAudioElement | null): void {
+  if (!audio) return;
+  try {
+    audio.currentTime = 0;
+  } catch {
+    // Not loaded yet; play() starts from the beginning anyway.
+  }
+  audio.play().catch(() => {
+    // Autoplay may be blocked; the visual alert still runs.
+  });
 }
 
 function readAlert(payload: unknown): ObsAlert | null {

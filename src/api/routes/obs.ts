@@ -14,7 +14,7 @@ import { CloudflareAlertBroadcaster } from "@/infrastructure/realtime/cloudflare
 import { verifyObsToken } from "@/lib/obs-token";
 
 const TTS_MODEL = "@cf/deepgram/aura-2-es";
-const TTS_SPEAKER: TtsSpeaker = "sirio";
+const TTS_SPEAKER: TtsSpeaker = "javier";
 
 const obs = new Hono<AppEnv>();
 
@@ -69,9 +69,9 @@ obs.post("/test", requireAdmin, async (c) => {
     donorName: "Prueba",
     amount: 20,
     currency: "MXN",
-    message: "Este es un mensaje de prueba para el overlay de OBS.",
-    speech: "Prueba dono 20 pesos. Este es un mensaje de prueba para el overlay de OBS.",
-    sourceTitle: "Prueba",
+    message: "Mucho exito con la alerta de OBS.",
+    speech: "Mucho exito con la alerta de OBS.",
+    sourceTitle: "Vestido MAID",
     quantity: null,
     createdAt: new Date().toISOString(),
   };

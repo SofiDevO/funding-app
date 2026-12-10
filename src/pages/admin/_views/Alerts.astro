@@ -1,4 +1,9 @@
 ---
+import { env } from "cloudflare:workers";
+
+// Assembled only on the server; rendered into a data attribute further down,
+// never as visible text on the page.
+const overlayUrl = `${Astro.url.origin}/obs/donations?token=${env.OBS_SECRET_TOKEN}`;
 ---
 
 <section class="mx-auto flex w-full max-w-5xl flex-col gap-6 px-2 pb-10">
@@ -20,15 +25,26 @@
     <button
       type="button"
       data-alerts-test-button
-      class="w-fit rounded-lg bg-teal-300 px-5 py-3 font-bold text-[#171321] transition hover:bg-teal-200 disabled:cursor-wait disabled:opacity-60"
+      class="w-fit rounded-lg bg-teal-300 px-5 py-3 font-bold text-xs text-[#171321] transition hover:bg-teal-200 disabled:cursor-wait disabled:opacity-60"
     >
       Lanzar alerta de prueba
     </button>
     <p data-alerts-test-feedback hidden role="status" aria-live="polite" class="text-sm text-teal-300"></p>
-    <p class="text-xs leading-5 text-amethyst-200/70">
-      La fuente de navegador de OBS usa la URL
+    <p data-alerts-copy-feedback hidden role="status" aria-live="polite" class="text-sm text-teal-300"></p>
+    <p class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-5 text-amethyst-200/70">
+      <span>La fuente de navegador de OBS usa la URL</span>
       <code class="rounded bg-white/5 px-1.5 py-0.5 text-amethyst-100">/obs/donations?token=...</code>
-      a 1920x1080, con el token guardado en los secrets del servidor.
+      <button
+        type="button"
+        data-alerts-copy-button
+        data-overlay-url={overlayUrl}
+        class="inline-flex items-center justify-center rounded-md p-1 text-amethyst-200/80 transition hover:bg-white/10 hover:text-white disabled:cursor-wait disabled:opacity-60"
+        aria-label="Copiar overlay"
+        title="Copiar overlay"
+      >
+        <iconify-icon icon="tabler:copy" width="15" height="15"></iconify-icon>
+      </button>
+      <span>a 1920x1080, con el token guardado en los secrets del servidor.</span>
     </p>
   </section>
 </section>

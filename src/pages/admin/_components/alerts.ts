@@ -11,6 +11,7 @@ function initAlertsTest(): void {
   const feedback = document.querySelector<HTMLElement>("[data-alerts-test-feedback]");
   if (!button || button.dataset.bound === "true") return;
   button.dataset.bound = "true";
+  initCopyButton();
 
   button.addEventListener("click", async () => {
     button.disabled = true;
@@ -45,6 +46,54 @@ function initAlertsTest(): void {
       button.disabled = false;
     }
   });
+}
+
+function initCopyButton(): void {
+  const button = document.querySelector<HTMLButtonElement>("[data-alerts-copy-button]");
+  const feedback = document.querySelector<HTMLElement>("[data-alerts-copy-feedback]");
+  if (!button || button.dataset.bound === "true") return;
+  button.dataset.bound = "true";
+
+  let hideTimer: number | null = null;
+
+  button.addEventListener("click", async () => {
+    const url = button.dataset.overlayUrl ?? "";
+    const copied = url.length > 0 && (await copyToClipboard(url));
+
+    if (!feedback) return;
+    feedback.hidden = false;
+    feedback.classList.toggle("text-red-300", !copied);
+    feedback.classList.toggle("text-teal-300", copied);
+    feedback.textContent = copied
+      ? "Se ha copiado al portapapeles."
+      : "No se pudo copiar el enlace.";
+
+    if (hideTimer !== null) window.clearTimeout(hideTimer);
+    hideTimer = window.setTimeout(() => {
+      feedback.hidden = true;
+    }, 4_000);
+  });
+}
+
+async function copyToClipboard(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    try {
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    } finally {
+      area.remove();
+    }
+  }
 }
 
 document.addEventListener("astro:page-load", initAlertsTest);

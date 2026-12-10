@@ -105,6 +105,25 @@ function start(stage: HTMLElement): void {
     video.load();
   }
 
+  // The stage is designed at 1920x1080; scale it to the viewport so the whole
+  // alert stays visible in smaller windows without cropping, and stays
+  // pixel-identical in a 1920x1080 OBS source (scale 1).
+  const DESIGN_WIDTH = 1920;
+  const DESIGN_HEIGHT = 1080;
+
+  function fitStage(): void {
+    const scale = Math.min(
+      window.innerWidth / DESIGN_WIDTH,
+      window.innerHeight / DESIGN_HEIGHT,
+    );
+    const offsetX = (window.innerWidth - DESIGN_WIDTH * scale) / 2;
+    const offsetY = (window.innerHeight - DESIGN_HEIGHT * scale) / 2;
+    stage.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
+  }
+
+  fitStage();
+  window.addEventListener("resize", fitStage);
+
   // The caption is positioned as a percentage of the video box, so a different
   // clip keeps the text anchored to its frame.
   const syncAspect = (): void => {

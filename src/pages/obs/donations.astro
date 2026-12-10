@@ -38,8 +38,8 @@ const alertVideo = "/alerts/afc8e396-91ff-4665-818a-ef5e298e932d.webm";
       html,
       body {
         margin: 0;
-        width: 1920px;
-        height: 1080px;
+        width: 100%;
+        height: 100%;
         overflow: hidden;
         background: transparent;
       }
@@ -50,11 +50,14 @@ const alertVideo = "/alerts/afc8e396-91ff-4665-818a-ef5e298e932d.webm";
       }
 
       .stage {
-        position: relative;
+        position: absolute;
+        top: 0;
+        left: 0;
         width: 1920px;
         height: 1080px;
         overflow: hidden;
         background: transparent;
+        transform-origin: 0 0;
       }
 
       .alert {

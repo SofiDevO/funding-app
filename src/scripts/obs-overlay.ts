@@ -49,7 +49,9 @@ function start(stage: HTMLElement): void {
   const alertVideoUrl = stage.dataset.alertVideo ?? "";
 
   const layer = required<HTMLElement>("alert");
+  const frame = required<HTMLElement>("alert-frame");
   const video = required<HTMLVideoElement>("alert-video");
+  const donor = required<HTMLElement>("alert-donor");
   const caption = required<HTMLElement>("alert-caption");
   const status = required<HTMLElement>("status");
   const statusText = required<HTMLElement>("status-text");
@@ -75,6 +77,19 @@ function start(stage: HTMLElement): void {
     video.src = alertVideoUrl;
     video.load();
   }
+
+  // The caption is positioned as a percentage of the video box, so a different
+  // clip keeps the text anchored to its frame.
+  const syncAspect = (): void => {
+    if (video.videoWidth > 0 && video.videoHeight > 0) {
+      frame.style.setProperty(
+        "--video-aspect",
+        `${video.videoWidth} / ${video.videoHeight}`,
+      );
+    }
+  };
+  video.addEventListener("loadedmetadata", syncAspect);
+  syncAspect();
 
   function setStatus(state: "connected" | "reconnecting", text: string): void {
     status.dataset.state = state;
@@ -214,18 +229,64 @@ function start(stage: HTMLElement): void {
     await wait(320);
   }
 
-  /** Shows donor, amount and goal, or donor and gifted product for a tip. */
+  /** Donor above the frame; the frame holds only the action and the target. */
   function renderCaption(alert: ObsAlert): void {
-    const donor = document.createElement("strong");
     donor.textContent = alert.donorName;
 
-    const tail = document.createTextNode(
-      alert.kind === "donation"
-        ? ` ha donado ${money.format(alert.amount)} para ${alert.sourceTitle}`
-        : ` te ha invitado ${alert.sourceTitle}`,
-    );
+    if (alert.kind === "donation") {
+      const amount = document.createElement("strong");
+      amount.textContent = money.format(alert.amount);
 
-    caption.replaceChildren(donor, tail);
+      caption.replaceChildren(
+        document.createTextNode("ha donado "),
+        amount,
+        document.createTextNode(` para ${alert.sourceTitle}`),
+      );
+    } else {
+      caption.replaceChildren(
+        document.createTextNode(`te ha invitado ${alert.sourceTitle}`),
+      );
+    }
+
+    const frameHeight = frame.clientHeight;
+    const donorRoom = frameHeight > 0 ? Math.round(frameHeight * 0.09) : undefined;
+    fit(donor, 46, 24, donorRoom);
+
+    // The caption starts at 44% of the frame and may wrap downward until 59%,
+    // inside the alert bubble, so a long message grows in height before it is
+    // forced to shrink.
+    const room = frameHeight > 0 ? Math.round(frameHeight * 0.15) : undefined;
+    fit(caption, 56, 20, room);
+  }
+
+  /**
+   * Shrinks the font until the text fits its box.
+   *
+   * The box may grow while the text wraps, so the font only shrinks when the
+   * content is taller than the box cap. The comparison uses the cap itself
+   * because `scrollHeight` and `clientHeight` differ by a few pixels from
+   * line-height rounding even when nothing is clipped.
+   */
+  function fit(
+    element: HTMLElement,
+    start: number,
+    min: number,
+    maxHeight?: number,
+  ): void {
+    if (maxHeight !== undefined) {
+      element.style.maxHeight = `${maxHeight}px`;
+    }
+
+    const cssMax = Number.parseFloat(getComputedStyle(element).maxHeight);
+    const limit = Number.isFinite(cssMax) ? cssMax : Number.POSITIVE_INFINITY;
+
+    let size = start;
+    element.style.fontSize = `${size}px`;
+
+    while (size > min && element.scrollHeight > limit + 4) {
+      size -= 1;
+      element.style.fontSize = `${size}px`;
+    }
   }
 
   function playVideo(): Promise<void> {

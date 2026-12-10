@@ -24,7 +24,7 @@ const alertVideo = "/alerts/afc8e396-91ff-4665-818a-ef5e298e932d.webm";
     <title>Alerta de donaciones</title>
     <style>
       :root {
-        --accent: #d8b4fe;
+        --accent: #f3d2ff;
         --ink: #ffffff;
         --muted: #cdbfe0;
       }
@@ -69,23 +69,53 @@ const alertVideo = "/alerts/afc8e396-91ff-4665-818a-ef5e298e932d.webm";
         opacity: 1;
       }
 
-      .alert-video {
+      .alert-video-frame {
         position: absolute;
-        inset: 0;
+        top: 0;
+        left: 50%;
+        height: 100%;
+        aspect-ratio: var(--video-aspect, 1 / 1);
+        transform: translateX(-50%);
+      }
+
+      .alert-video {
+        display: block;
         width: 100%;
         height: 100%;
-        object-fit: contain;
+        object-fit: fill;
         background: transparent;
+      }
+
+      .donor {
+        position: absolute;
+        left: 63%;
+        top: 31%;
+        width: 56%;
+        max-height: 9%;
+        margin: 0;
+        transform: translate(-50%, -50%);
+        overflow: hidden;
+        font-size: 42px;
+        line-height: 1.1;
+        font-weight: 900;
+        letter-spacing: -0.01em;
+        text-align: center;
+        text-wrap: balance;
+        overflow-wrap: anywhere;
+        text-shadow:
+          0 3px 14px rgba(0, 0, 0, 0.9),
+          0 0 26px rgba(88, 28, 135, 0.6);
       }
 
       .caption {
         position: absolute;
-        left: 50%;
-        top: 68%;
-        width: 1560px;
+        left: 63%;
+        top: 44%;
+        width: 56%;
         margin: 0;
-        transform: translate(-50%, -50%);
-        font-size: 62px;
+        transform: translateX(-50%);
+        overflow: hidden;
+        font-size: 56px;
         line-height: 1.2;
         font-weight: 800;
         letter-spacing: -0.01em;
@@ -93,13 +123,17 @@ const alertVideo = "/alerts/afc8e396-91ff-4665-818a-ef5e298e932d.webm";
         text-wrap: balance;
         overflow-wrap: anywhere;
         text-shadow:
-          0 4px 18px rgba(0, 0, 0, 0.85),
-          0 0 42px rgba(88, 28, 135, 0.75);
+          0 3px 14px rgba(0, 0, 0, 0.9),
+          0 0 26px rgba(88, 28, 135, 0.6);
       }
 
       .caption strong {
         color: var(--accent);
         font-weight: 900;
+        white-space: nowrap;
+        text-shadow:
+          0 0 22px rgba(214, 150, 255, 0.85),
+          0 3px 14px rgba(0, 0, 0, 0.9);
       }
 
       .error {
@@ -172,14 +206,17 @@ const alertVideo = "/alerts/afc8e396-91ff-4665-818a-ef5e298e932d.webm";
           data-alert-video={alertVideo}
         >
           <div class="alert" id="alert" aria-live="polite">
-            <video
-              class="alert-video"
-              id="alert-video"
-              muted
-              playsinline
-              preload="auto"
-            ></video>
-            <p class="caption" id="alert-caption"></p>
+            <div class="alert-video-frame" id="alert-frame">
+              <video
+                class="alert-video"
+                id="alert-video"
+                muted
+                playsinline
+                preload="auto"
+              ></video>
+              <p class="donor" id="alert-donor"></p>
+              <p class="caption" id="alert-caption"></p>
+            </div>
           </div>
           <div class="status" id="status">
             <span class="status-dot"></span>

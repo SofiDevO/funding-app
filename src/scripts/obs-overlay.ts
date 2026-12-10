@@ -352,27 +352,69 @@ function start(stage: HTMLElement): void {
   function playVideo(): Promise<void> {
     return new Promise<void>((resolve) => {
       let settled = false;
+      let retried = false;
+
       const finish = (): void => {
         if (settled) return;
         settled = true;
         window.clearTimeout(timer);
+        document.removeEventListener("visibilitychange", onVisible);
         video.onended = null;
         video.onerror = null;
+
+        if (video.ended && Number.isFinite(video.duration) && video.duration > 1) {
+          // The clip fades to transparent at the end; hold a full frame while
+          // a long speech is still playing instead of showing an empty stage.
+          try {
+            video.currentTime = video.duration - 1;
+          } catch {
+            // Nothing to hold; the alert hides right after anyway.
+          }
+        }
         video.pause();
         resolve();
+      };
+
+      const onVisible = (): void => {
+        if (document.hidden || settled) return;
+        document.removeEventListener("visibilitychange", onVisible);
+        tryPlay(true);
+      };
+
+      const tryPlay = (isRetry: boolean): void => {
+        try {
+          video.currentTime = 0;
+        } catch {
+          // Metadata is not ready yet; play() restarts from the beginning.
+        }
+
+        video.play().catch((error: unknown) => {
+          console.warn("OBS overlay video play failed", error);
+          if (settled) return;
+
+          if (document.hidden) {
+            // Browsers may refuse playback while the tab is backgrounded;
+            // retry as soon as the overlay becomes visible again.
+            document.addEventListener("visibilitychange", onVisible);
+            return;
+          }
+
+          if (!isRetry && !retried) {
+            retried = true;
+            video.load();
+            video.addEventListener("canplay", () => tryPlay(true), { once: true });
+            return;
+          }
+
+          finish();
+        });
       };
 
       const timer = window.setTimeout(finish, VIDEO_TIMEOUT_MS);
       video.onended = finish;
       video.onerror = finish;
 
-      try {
-        video.currentTime = 0;
-      } catch {
-        // Metadata is not ready yet; play() restarts from the beginning.
-      }
-
-      video.play().catch(finish);
+      tryPlay(false);
     });
   }
 

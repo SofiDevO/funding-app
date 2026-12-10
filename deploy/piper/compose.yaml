@@ -16,6 +16,8 @@ services:
       - .env
     environment:
       - ORT_DISABLE_TELEMETRY=1
+      # Voice baked into the image; change to switch speakers.
+      - MODEL_PATH=${PIPER_MODEL_PATH:-/app/voices/es_MX-ald-medium.onnx}
     healthcheck:
       test:
         - CMD

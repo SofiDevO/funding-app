@@ -427,8 +427,10 @@ function start(stage: HTMLElement): void {
 }
 
 /**
- * Generates the alert speech through the chain Workers AI, then the local
- * Piper service. Returns null when neither produced audio.
+ * Generates the alert speech through the chain local Piper first (no quota
+ * spent), then Workers AI, so the cloud free tier stays available as a
+ * backup when the home server is down. Returns null when neither produced
+ * audio.
  */
 async function fetchSpeechBlob(
   text: string,
@@ -439,10 +441,10 @@ async function fetchSpeechBlob(
   const clean = text.trim();
   if (clean.length === 0) return null;
 
-  const cloudBlob = await fetchSpeech(clean, speechUrl, token);
-  if (cloudBlob) return cloudBlob;
+  const localBlob = await fetchLocalSpeech(clean, localTtsUrl, token);
+  if (localBlob) return localBlob;
 
-  return fetchLocalSpeech(clean, localTtsUrl, token);
+  return fetchSpeech(clean, speechUrl, token);
 }
 
 /** Plays speech generated earlier; falls back to the browser voice, then silence. */
@@ -484,14 +486,14 @@ async function fetchLocalSpeech(
       signal: AbortSignal.timeout(LOCAL_TTS_TIMEOUT_MS),
     });
     if (!response.ok) {
-      console.warn(`OBS overlay local TTS failed with status ${response.status}; falling back to the browser voice`);
+      console.warn(`OBS overlay local TTS failed with status ${response.status}; trying the cloud voice`);
       return null;
     }
 
     const blob = await response.blob();
     return blob.size > 0 ? blob : null;
   } catch {
-    console.warn("OBS overlay local TTS unreachable; falling back to the browser voice");
+    console.warn("OBS overlay local TTS unreachable; trying the cloud voice");
     return null;
   }
 }

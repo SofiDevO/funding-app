@@ -7,13 +7,14 @@ import type { ObsAlertPayload } from "@/domain/entities/obs-alert";
 import { requireAdmin } from "@/api/middleware/auth";
 import { parseBody } from "@/api/middleware/validate";
 import { obsSpeechSchema } from "@/api/schemas/obs-schema";
+import type { TtsSpeaker } from "@/api/schemas/obs-schema";
 import { UnauthorizedError } from "@/api/errors/http-error";
 import { OBS_BROADCASTER_NAME } from "@/infrastructure/realtime/obs-broadcaster";
 import { CloudflareAlertBroadcaster } from "@/infrastructure/realtime/cloudflare-alert-broadcaster";
 import { verifyObsToken } from "@/lib/obs-token";
 
 const TTS_MODEL = "@cf/deepgram/aura-2-es";
-const TTS_SPEAKER = "carina";
+const TTS_SPEAKER: TtsSpeaker = "sirio";
 
 const obs = new Hono<AppEnv>();
 
@@ -39,10 +40,10 @@ obs.post("/tts", async (c) => {
     throw new UnauthorizedError("Token de OBS invalido");
   }
 
-  const { text } = await parseBody(c, obsSpeechSchema);
+  const { text, speaker } = await parseBody(c, obsSpeechSchema);
   const audio = await env.AI.run(TTS_MODEL, {
     text,
-    speaker: TTS_SPEAKER,
+    speaker: speaker ?? TTS_SPEAKER,
     encoding: "mp3",
   });
   const body = toAudioBody(audio);

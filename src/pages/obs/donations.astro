@@ -1,0 +1,285 @@
+---
+export const prerender = false;
+
+import { env } from "cloudflare:workers";
+import { verifyObsToken } from "@/lib/obs-token";
+
+const token = Astro.url.searchParams.get("token") ?? "";
+const authorized = await verifyObsToken(token, env.OBS_SECRET_TOKEN);
+
+if (!authorized) {
+  Astro.response.status = 401;
+}
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Alerta de donaciones</title>
+    <style>
+      :root {
+        --accent: #aa68df;
+        --accent-strong: #974dd0;
+        --ink: #fdfbff;
+        --muted: #cdbfe0;
+        --card: rgba(14, 8, 22, 0.88);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      body {
+        font-family:
+          "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+        color: var(--ink);
+      }
+
+      .stage {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      .error {
+        position: absolute;
+        inset: auto 0 160px 0;
+        margin: 0 auto;
+        width: 720px;
+        padding: 32px 40px;
+        border-radius: 20px;
+        border: 1px solid rgba(255, 122, 122, 0.45);
+        background: rgba(24, 6, 12, 0.92);
+        text-align: center;
+        font-size: 26px;
+        line-height: 1.45;
+        color: #ffd7d7;
+      }
+
+      .error strong {
+        display: block;
+        margin-bottom: 10px;
+        font-size: 30px;
+        color: #ff9d9d;
+      }
+
+      .alert {
+        position: absolute;
+        left: 50%;
+        bottom: 96px;
+        width: 1120px;
+        transform: translate(-50%, 64px);
+        opacity: 0;
+        transition:
+          opacity 420ms ease,
+          transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+        will-change: opacity, transform;
+      }
+
+      .alert.is-visible {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+
+      .card {
+        position: relative;
+        display: grid;
+        grid-template-columns: 200px 1fr;
+        gap: 36px;
+        padding: 40px 52px 40px 44px;
+        border-radius: 28px;
+        border: 1px solid rgba(196, 149, 235, 0.35);
+        background:
+          radial-gradient(
+            120% 180% at 0% 0%,
+            rgba(170, 104, 223, 0.28),
+            transparent 62%
+          ),
+          var(--card);
+        box-shadow:
+          0 32px 90px rgba(0, 0, 0, 0.55),
+          0 0 0 1px rgba(0, 0, 0, 0.35) inset;
+        backdrop-filter: blur(18px);
+      }
+
+      .card::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 34px;
+        bottom: 34px;
+        width: 6px;
+        border-radius: 999px;
+        background: linear-gradient(
+          180deg,
+          var(--accent),
+          var(--accent-strong)
+        );
+      }
+
+      .amount-block {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 10px;
+      }
+
+      .badge {
+        align-self: flex-start;
+        padding: 7px 16px;
+        border-radius: 999px;
+        border: 1px solid rgba(196, 149, 235, 0.45);
+        background: rgba(170, 104, 223, 0.18);
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #e8d6fb;
+      }
+
+      .amount {
+        font-size: 64px;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+        text-shadow: 0 6px 26px rgba(129, 59, 181, 0.55);
+      }
+
+      .amount-label {
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        color: var(--muted);
+      }
+
+      .body-block {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 12px;
+        min-width: 0;
+      }
+
+      .donor {
+        font-size: 44px;
+        font-weight: 800;
+        line-height: 1.1;
+        letter-spacing: -0.01em;
+        overflow-wrap: anywhere;
+      }
+
+      .source {
+        font-size: 22px;
+        font-weight: 600;
+        color: #d8c4ee;
+        overflow-wrap: anywhere;
+      }
+
+      .message {
+        margin: 6px 0 0;
+        font-size: 34px;
+        line-height: 1.35;
+        font-weight: 500;
+        color: var(--ink);
+        overflow-wrap: anywhere;
+      }
+
+      .message.is-empty {
+        display: none;
+      }
+
+      .status {
+        position: absolute;
+        right: 36px;
+        bottom: 30px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 16px;
+        border-radius: 999px;
+        background: rgba(8, 4, 14, 0.6);
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        opacity: 0;
+        transition: opacity 300ms ease;
+      }
+
+      .status.is-visible {
+        opacity: 1;
+      }
+
+      .status-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #f0b45c;
+        box-shadow: 0 0 12px rgba(240, 180, 92, 0.8);
+      }
+
+      .status[data-state="connected"] .status-dot {
+        background: #74d99a;
+        box-shadow: 0 0 12px rgba(116, 217, 154, 0.8);
+      }
+    </style>
+  </head>
+  <body>
+    {
+      authorized ? (
+        <div
+          class="stage"
+          id="obs-root"
+          data-token={token}
+          data-speech-url="/api/obs/tts"
+        >
+          <div class="alert" id="alert" aria-live="polite">
+            <div class="card">
+              <div class="amount-block">
+                <span class="badge" id="alert-badge">Donación</span>
+                <span class="amount" id="alert-amount">$0.00</span>
+                <span class="amount-label" id="alert-currency">MXN</span>
+              </div>
+              <div class="body-block">
+                <span class="donor" id="alert-donor"></span>
+                <span class="source" id="alert-source"></span>
+                <p class="message" id="alert-message"></p>
+              </div>
+            </div>
+          </div>
+          <div class="status" id="status">
+            <span class="status-dot"></span>
+            <span id="status-text">Conectando</span>
+          </div>
+        </div>
+      ) : (
+        <div class="stage">
+          <div class="error">
+            <strong>Token de OBS inválido</strong>
+            Agrega el token correcto a la URL del navegador en OBS:
+            <code>/obs/donations?token=...</code>
+          </div>
+        </div>
+      )
+    }
+
+    {authorized && <script src="@/scripts/obs-overlay.ts"></script>}
+  </body>
+</html>

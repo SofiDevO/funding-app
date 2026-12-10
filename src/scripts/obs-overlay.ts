@@ -1,0 +1,378 @@
+/**
+ * OBS donation overlay client.
+ *
+ * Connects to the broadcaster WebSocket, plays each alert sequentially with
+ * Workers AI speech, and only then acknowledges it. An alert stays queued in the
+ * Durable Object until the acknowledgement arrives, so a reload or a lost
+ * connection replays what was not confirmed.
+ */
+
+type AlertKind = "donation" | "tip";
+
+interface ObsAlert {
+  id: string;
+  kind: AlertKind;
+  donorName: string;
+  amount: number;
+  currency: string;
+  message: string;
+  speech: string;
+  sourceTitle: string;
+  quantity: number | null;
+  createdAt: string;
+}
+
+const MAX_QUEUE = 20;
+const MAX_SEEN = 200;
+const RECONNECT_MIN_MS = 1_000;
+const RECONNECT_MAX_MS = 30_000;
+/** Keeps a very short alert on screen long enough to be read. */
+const MIN_VISIBLE_MS = 3_500;
+/** Pause between two alerts so the overlay never chains them instantly. */
+const GAP_MS = 1_000;
+/** Used when neither Workers AI nor the browser has a voice. */
+const SILENT_WAIT_MS = 8_000;
+const TTS_TIMEOUT_MS = 15_000;
+const AUDIO_TIMEOUT_MS = 45_000;
+
+const root = document.getElementById("obs-root");
+if (root) start(root);
+
+function start(stage: HTMLElement): void {
+  const token = stage.dataset.token ?? "";
+  const speechUrl = stage.dataset.speechUrl ?? "/api/obs/tts";
+
+  const card = required<HTMLElement>("alert");
+  const badge = required<HTMLElement>("alert-badge");
+  const amount = required<HTMLElement>("alert-amount");
+  const donor = required<HTMLElement>("alert-donor");
+  const source = required<HTMLElement>("alert-source");
+  const message = required<HTMLElement>("alert-message");
+  const status = required<HTMLElement>("status");
+  const statusText = required<HTMLElement>("status-text");
+
+  const queue: ObsAlert[] = [];
+  const seen = new Set<string>();
+  const seenOrder: string[] = [];
+
+  let socket: WebSocket | null = null;
+  let attempt = 0;
+  let reconnectTimer: number | null = null;
+  let playing = false;
+  let hideStatusTimer: number | null = null;
+
+  const money = new Intl.NumberFormat("es-MX", {
+    style: "currency",
+    currency: "MXN",
+    maximumFractionDigits: 2,
+  });
+
+  function setStatus(state: "connected" | "reconnecting", text: string): void {
+    status.dataset.state = state;
+    statusText.textContent = text;
+    if (hideStatusTimer !== null) window.clearTimeout(hideStatusTimer);
+    status.classList.add("is-visible");
+
+    if (state === "connected") {
+      hideStatusTimer = window.setTimeout(() => {
+        status.classList.remove("is-visible");
+        hideStatusTimer = null;
+      }, 2_500);
+    }
+  }
+
+  function websocketUrl(): string {
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    return `${protocol}//${window.location.host}/api/obs/ws?token=${encodeURIComponent(token)}`;
+  }
+
+  function connect(): void {
+    setStatus("reconnecting", attempt === 0 ? "Conectando" : "Reconectando");
+
+    const ws = new WebSocket(websocketUrl());
+    socket = ws;
+
+    ws.onopen = () => {
+      attempt = 0;
+      setStatus("connected", "Overlay conectado");
+    };
+
+    ws.onmessage = (event: MessageEvent) => {
+      if (typeof event.data !== "string") return;
+      let payload: unknown;
+      try {
+        payload = JSON.parse(event.data);
+      } catch {
+        return;
+      }
+      const alert = readAlert(payload);
+      if (alert) enqueue(alert);
+    };
+
+    ws.onclose = () => {
+      if (socket === ws) socket = null;
+      scheduleReconnect();
+    };
+
+    ws.onerror = () => {
+      ws.close();
+    };
+  }
+
+  function scheduleReconnect(): void {
+    if (reconnectTimer !== null) return;
+
+    setStatus("reconnecting", "Reconectando");
+    const exponential = Math.min(
+      RECONNECT_MAX_MS,
+      RECONNECT_MIN_MS * 2 ** Math.min(attempt, 5),
+    );
+    const delay = exponential + Math.floor(Math.random() * 500);
+    attempt += 1;
+
+    reconnectTimer = window.setTimeout(() => {
+      reconnectTimer = null;
+      connect();
+    }, delay);
+  }
+
+  function enqueue(alert: ObsAlert): void {
+    if (seen.has(alert.id) || queue.some((item) => item.id === alert.id)) {
+      // A replayed alert is acknowledged again so the queue can drain.
+      if (seen.has(alert.id)) acknowledge(alert.id);
+      return;
+    }
+
+    memory(alert.id);
+
+    if (queue.length >= MAX_QUEUE) {
+      // Drop the newest instead of the oldest so the queue keeps chronological
+      // order; acknowledge it so the Durable Object stops replaying it.
+      acknowledge(alert.id);
+      return;
+    }
+
+    queue.push(alert);
+    void pump();
+  }
+
+  function memory(id: string): void {
+    seen.add(id);
+    seenOrder.push(id);
+    while (seenOrder.length > MAX_SEEN) {
+      const oldest = seenOrder.shift();
+      if (oldest) seen.delete(oldest);
+    }
+  }
+
+  async function pump(): Promise<void> {
+    if (playing) return;
+    playing = true;
+
+    try {
+      while (queue.length > 0) {
+        const alert = queue.shift();
+        if (!alert) break;
+
+        const startedAt = performance.now();
+        try {
+          await play(alert);
+        } catch (error) {
+          console.error("OBS overlay could not play the alert", error);
+        }
+
+        const elapsed = performance.now() - startedAt;
+        if (elapsed < MIN_VISIBLE_MS) {
+          await wait(MIN_VISIBLE_MS - elapsed);
+        }
+
+        card.classList.remove("is-visible");
+        await wait(400);
+        acknowledge(alert.id);
+        await wait(GAP_MS);
+      }
+    } finally {
+      playing = false;
+    }
+  }
+
+  async function play(alert: ObsAlert): Promise<void> {
+    badge.textContent = alert.kind === "donation" ? "Donación" : "Snack";
+    amount.textContent = money.format(alert.amount);
+    donor.textContent = alert.donorName;
+    source.textContent = alert.kind === "tip" && alert.quantity
+      ? `${alert.sourceTitle} x${alert.quantity}`
+      : alert.sourceTitle;
+
+    const text = alert.message.trim();
+    message.textContent = text;
+    message.classList.toggle("is-empty", text.length === 0);
+
+    card.classList.add("is-visible");
+    await wait(560);
+
+    await speak(alert.speech || alert.message, speechUrl, token);
+  }
+
+  function acknowledge(id: string): void {
+    if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    socket.send(JSON.stringify({ type: "ack", id }));
+  }
+
+  connect();
+}
+
+/** Plays the alert speech, falling back to the browser voice and then silence. */
+async function speak(
+  text: string,
+  speechUrl: string,
+  token: string,
+): Promise<void> {
+  const clean = text.trim();
+  if (clean.length === 0) return;
+
+  const blob = await fetchSpeech(clean, speechUrl, token);
+  if (blob) {
+    const played = await playBlob(blob);
+    if (played) return;
+  }
+
+  const spoken = await speakLocally(clean);
+  if (spoken) return;
+
+  await wait(SILENT_WAIT_MS);
+}
+
+async function fetchSpeech(
+  text: string,
+  speechUrl: string,
+  token: string,
+): Promise<Blob | null> {
+  try {
+    const response = await fetch(speechUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ text }),
+      signal: AbortSignal.timeout(TTS_TIMEOUT_MS),
+    });
+    if (!response.ok) return null;
+
+    const blob = await response.blob();
+    return blob.size > 0 ? blob : null;
+  } catch {
+    return null;
+  }
+}
+
+function playBlob(blob: Blob): Promise<boolean> {
+  const url = URL.createObjectURL(blob);
+  const audio = new Audio(url);
+
+  return new Promise<boolean>((resolve) => {
+    let settled = false;
+    const finish = (played: boolean): void => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      URL.revokeObjectURL(url);
+      resolve(played);
+    };
+
+    const timer = window.setTimeout(() => finish(true), AUDIO_TIMEOUT_MS);
+    audio.onended = () => finish(true);
+    audio.onerror = () => finish(false);
+
+    audio.play().catch(() => finish(false));
+  });
+}
+
+function speakLocally(text: string): Promise<boolean> {
+  const synth = window.speechSynthesis;
+  if (!synth) return Promise.resolve(false);
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  const voice = pickSpanishVoice(synth.getVoices());
+  if (voice) utterance.voice = voice;
+  utterance.lang = voice?.lang ?? "es-MX";
+  utterance.rate = 1;
+  utterance.pitch = 1;
+
+  return new Promise<boolean>((resolve) => {
+    let settled = false;
+    const finish = (spoken: boolean): void => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      resolve(spoken);
+    };
+
+    const timer = window.setTimeout(() => {
+      synth.cancel();
+      finish(true);
+    }, AUDIO_TIMEOUT_MS);
+
+    utterance.onend = () => finish(true);
+    utterance.onerror = () => finish(false);
+
+    synth.cancel();
+    synth.speak(utterance);
+  });
+}
+
+function pickSpanishVoice(
+  voices: SpeechSynthesisVoice[],
+): SpeechSynthesisVoice | null {
+  const spanish = voices.filter((voice) => voice.lang.toLowerCase().startsWith("es"));
+  if (spanish.length === 0) return null;
+
+  return (
+    spanish.find((voice) => voice.lang === "es-MX") ??
+    spanish.find((voice) => voice.lang === "es-ES") ??
+    spanish[0] ??
+    null
+  );
+}
+
+function readAlert(payload: unknown): ObsAlert | null {
+  if (typeof payload !== "object" || payload === null) return null;
+
+  const envelope = payload as { type?: unknown; alert?: unknown };
+  if (envelope.type !== "alert") return null;
+
+  const value = envelope.alert;
+  if (typeof value !== "object" || value === null) return null;
+
+  const alert = value as Record<string, unknown>;
+  if (typeof alert.id !== "string" || alert.id.length === 0) return null;
+  if (typeof alert.donorName !== "string") return null;
+  if (typeof alert.amount !== "number" || !Number.isFinite(alert.amount)) return null;
+  if (typeof alert.speech !== "string") return null;
+  if (typeof alert.message !== "string") return null;
+  if (alert.kind !== "donation" && alert.kind !== "tip") return null;
+
+  return {
+    id: alert.id,
+    kind: alert.kind,
+    donorName: alert.donorName,
+    amount: alert.amount,
+    currency: typeof alert.currency === "string" ? alert.currency : "MXN",
+    message: alert.message,
+    speech: alert.speech,
+    sourceTitle: typeof alert.sourceTitle === "string" ? alert.sourceTitle : "",
+    quantity: typeof alert.quantity === "number" ? alert.quantity : null,
+    createdAt: typeof alert.createdAt === "string" ? alert.createdAt : "",
+  };
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+function required<T extends HTMLElement>(id: string): T {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`Missing overlay element #${id}`);
+  return element as T;
+}

@@ -14,6 +14,7 @@ const { comments, getTierColors } = Astro.props as Props;
   {comments.map((comment) => (
     <article
       class="comment-card flex cursor-pointer flex-col gap-4 rounded-2xl border border-white/10 p-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+      transition:name={`comment-${comment.id}`}
       style={`background:linear-gradient(90deg, rgba(16, 13, 25, 0.80), color-mix(in srgb, ${getTierColors(comment.amount)} 20%, rgba(16, 13, 25, 0.85))); border: .5px solid ${getTierColors(comment.amount)}
 
 `}
@@ -26,6 +27,12 @@ const { comments, getTierColors } = Astro.props as Props;
       data-comment-message={comment.message}
       data-comment-amount={formatCurrency(comment.amount)}
       data-comment-date={formatDate(comment.createdAt)}
+      data-comment-avatar={comment.profilePicture ?? "/image/profile.png"}
+      data-comment-cover={comment.coverImage ?? ""}
+      data-comment-type={comment.type}
+      data-comment-product={comment.productName ?? ""}
+      data-comment-quantity={comment.quantity ?? ""}
+      data-comment-tier={getTierColors(comment.amount)}
     >
       <div class="flex items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-2">
@@ -70,20 +77,47 @@ const { comments, getTierColors } = Astro.props as Props;
     data-comment-dialog
   >
     <div class="comment-dialog__panel">
-      <header class="comment-dialog__header">
-        <div class="min-w-0">
-          <h2 class="comment-dialog__author" data-comment-dialog-author></h2>
-          <p class="comment-dialog__meta" data-comment-dialog-meta></p>
-        </div>
-        <button
-          type="button"
-          class="comment-dialog__close"
-          aria-label="Cerrar comentario"
-          data-comment-dialog-close
-        >
-          ×
-        </button>
-      </header>
+      <button
+        type="button"
+        class="comment-dialog__close"
+        aria-label="Cerrar comentario"
+        data-comment-dialog-close
+      >
+        ×
+      </button>
+      <div class="text-center">
+        <img
+          class="comment-dialog__cover"
+          data-comment-dialog-cover
+          alt=""
+          width="96"
+          height="96"
+          hidden
+        />
+      </div>
+      <div class="comment-dialog__author-row">
+        <span class="comment-dialog__avatar">
+          <img
+            data-comment-dialog-avatar
+            alt=""
+            width="32"
+            height="32"
+            loading="lazy"
+            decoding="async"
+          />
+        </span>
+        <h2 class="comment-dialog__author" data-comment-dialog-author></h2>
+      </div>
+      <p class="comment-dialog__meta" data-comment-dialog-meta></p>
+      <div class="comment-dialog__pills">
+        <span
+          class="rounded-full border border-amber-300/20 bg-amber-300/10 px-2.5 py-1 text-xs font-semibold text-amber-200"
+          data-comment-dialog-product
+          hidden
+        ></span>
+        <span class="comment-dialog__amount" data-comment-dialog-amount></span>
+      </div>
+      <p class="comment-dialog__quantity" data-comment-dialog-quantity hidden></p>
       <p class="comment-dialog__message" data-comment-dialog-message></p>
     </div>
   </dialog>
@@ -99,14 +133,16 @@ const { comments, getTierColors } = Astro.props as Props;
   }
 
   .comment-dialog {
+    inset: 0;
+    margin: auto;
     width: min(92vw, 34rem);
-    max-height: min(80vh, 32rem);
+    height: fit-content;
+    max-height: min(85vh, 36rem);
     padding: 0;
-    border: 1px solid rgb(219 199 255 / 18%);
-    border-radius: 1.1rem;
+    border: 0;
     color: #f7f2ff;
-    background: #171321;
-    box-shadow: 0 30px 80px rgb(0 0 0 / 55%);
+    background: transparent;
+    overflow: hidden;
   }
 
   .comment-dialog::backdrop {
@@ -114,38 +150,115 @@ const { comments, getTierColors } = Astro.props as Props;
     backdrop-filter: blur(4px);
   }
 
-  .comment-dialog__panel {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding: 1.25rem;
+  /* Shared-element morph between the clicked card and the dialog panel. */
+  ::view-transition-group(*) {
+    animation-duration: 380ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .comment-dialog__header {
+  .comment-dialog__panel {
+    position: relative;
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-height: min(85vh, 36rem);
+    padding: 1.5rem;
+    border: 1px solid var(--tier, rgb(219 199 255 / 18%));
+    border-radius: 1.1rem;
+    background: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--tier, transparent) 18%, rgba(16, 13, 25, 0.96)),
+      rgba(16, 13, 25, 0.97) 55%
+    );
+    box-shadow: 0 30px 80px rgb(0 0 0 / 55%);
+  }
+
+  .comment-dialog__cover {
+    width: 6rem;
+    height: 6rem;
+    margin-inline: auto;
+    border: 1px solid rgb(219 199 255 / 20%);
+    border-radius: 1rem;
+    background: rgb(139 92 246 / 10%);
+    object-fit: cover;
+  }
+
+  .comment-dialog[data-type="tip"] .comment-dialog__cover {
+    padding: 0.5rem;
+    object-fit: contain;
+  }
+
+  .comment-dialog__author-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .comment-dialog__avatar {
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 auto;
+    overflow: hidden;
+    border-radius: 999px;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 40%);
+  }
+
+  .comment-dialog__avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
   .comment-dialog__author {
+    overflow: hidden;
     color: #fff;
-    font-size: 1rem;
+    font-size: 1.05rem;
     font-weight: 750;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .comment-dialog__meta {
-    margin-top: 0.2rem;
+    text-align: center;
     color: rgb(231 220 246 / 55%);
     font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
   }
 
+  .comment-dialog__pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .comment-dialog__amount {
+    padding: 0.25rem 0.625rem;
+    border: 1px solid rgb(255 255 255 / 10%);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 5%);
+    color: var(--tier, #fff);
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .comment-dialog__quantity {
+    text-align: center;
+    color: rgb(231 220 246 / 70%);
+    font-size: 0.875rem;
+  }
+
   .comment-dialog__close {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
     display: grid;
     width: 2rem;
     height: 2rem;
-    flex: 0 0 auto;
     place-items: center;
     border: 1px solid rgb(219 199 255 / 20%);
     border-radius: 999px;
@@ -161,8 +274,12 @@ const { comments, getTierColors } = Astro.props as Props;
   }
 
   .comment-dialog__message {
+    min-height: 0;
+    margin-top: 0.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgb(255 255 255 / 10%);
     overflow-y: auto;
-    color: rgb(247 242 255 / 90%);
+    color: rgb(247 242 255 / 92%);
     font-size: 0.95rem;
     line-height: 1.7;
     white-space: pre-wrap;
@@ -184,16 +301,91 @@ const { comments, getTierColors } = Astro.props as Props;
       const metaEl = dialog.querySelector<HTMLElement>("[data-comment-dialog-meta]");
       const messageEl = dialog.querySelector<HTMLElement>("[data-comment-dialog-message]");
       const closeBtn = dialog.querySelector<HTMLButtonElement>("[data-comment-dialog-close]");
+      const avatarImg = dialog.querySelector<HTMLImageElement>("[data-comment-dialog-avatar]");
+      const coverImg = dialog.querySelector<HTMLImageElement>("[data-comment-dialog-cover]");
+      const productEl = dialog.querySelector<HTMLElement>("[data-comment-dialog-product]");
+      const amountEl = dialog.querySelector<HTMLElement>("[data-comment-dialog-amount]");
+      const quantityEl = dialog.querySelector<HTMLElement>("[data-comment-dialog-quantity]");
+      const panel = dialog.querySelector<HTMLElement>(".comment-dialog__panel");
+      let activeName = "";
 
-      const open = (card: HTMLElement) => {
+      const fill = (card: HTMLElement): void => {
+        const type = card.dataset.commentType ?? "goal";
+        dialog.dataset.type = type;
+        dialog.style.setProperty("--tier", card.dataset.commentTier ?? "#ffffff");
+
         if (authorEl) authorEl.textContent = `@${card.dataset.commentAuthor ?? ""}`;
-        if (metaEl) {
-          metaEl.textContent = [card.dataset.commentAmount, card.dataset.commentDate]
-            .filter(Boolean)
-            .join(" · ");
-        }
+        if (metaEl) metaEl.textContent = card.dataset.commentDate ?? "";
         if (messageEl) messageEl.textContent = card.dataset.commentMessage ?? "";
+
+        if (avatarImg) {
+          avatarImg.src = card.dataset.commentAvatar || "/image/profile.png";
+        }
+
+        if (coverImg) {
+          const cover = card.dataset.commentCover ?? "";
+          coverImg.hidden = cover.length === 0;
+          if (cover) {
+            coverImg.src = cover;
+            coverImg.alt =
+              type === "tip" ? (card.dataset.commentProduct ?? "") : "";
+          }
+        }
+
+        if (productEl) {
+          const product = card.dataset.commentProduct ?? "";
+          productEl.textContent = product;
+          productEl.hidden = product.length === 0;
+        }
+
+        if (amountEl) amountEl.textContent = card.dataset.commentAmount ?? "";
+
+        if (quantityEl) {
+          const quantity = Number(card.dataset.commentQuantity ?? 0);
+          quantityEl.textContent = quantity > 1 ? `${quantity} para compartir` : "";
+          quantityEl.hidden = quantity <= 1;
+        }
+
+        // Same name as the clicked card, so the panel morphs out of it.
+        if (panel) panel.style.viewTransitionName = activeName;
         dialog.showModal();
+      };
+
+      const canMorph = (): boolean =>
+        "startViewTransition" in document &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      const open = (card: HTMLElement): void => {
+        const name = getComputedStyle(card).viewTransitionName;
+        activeName = name !== "none" ? name : "";
+
+        if (!activeName || !canMorph()) {
+          activeName = "";
+          fill(card);
+          return;
+        }
+
+        const transition = document.startViewTransition(() => fill(card));
+        transition.finished.finally(() => {
+          if (panel) panel.style.viewTransitionName = "";
+        });
+      };
+
+      const close = (): void => {
+        if (!activeName || !canMorph() || !panel) {
+          activeName = "";
+          dialog.close();
+          return;
+        }
+
+        const transition = document.startViewTransition(() => {
+          dialog.close();
+          panel.style.viewTransitionName = "";
+          activeName = "";
+        });
+        transition.finished.finally(() => {
+          if (panel) panel.style.viewTransitionName = "";
+        });
       };
 
       root.querySelectorAll<HTMLElement>("[data-comment-card]").forEach((card) => {
@@ -205,11 +397,11 @@ const { comments, getTierColors } = Astro.props as Props;
         });
       });
 
-      closeBtn?.addEventListener("click", () => dialog.close());
+      closeBtn?.addEventListener("click", close);
 
       // Clicking the backdrop targets the dialog element itself.
       dialog.addEventListener("click", (event) => {
-        if (event.target === dialog) dialog.close();
+        if (event.target === dialog) close();
       });
     });
   }

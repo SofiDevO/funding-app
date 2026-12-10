@@ -68,6 +68,7 @@ interface RecentMessageRow {
   amount: number;
   type: RecentMessage["type"];
   product_name: string | null;
+  cover_image: string | null;
   quantity: number | null;
   created_at: string;
 }
@@ -320,10 +321,12 @@ export class D1StatsRepository implements StatsRepository {
             d.amount,
             'goal' AS type,
             NULL AS product_name,
+            g.image_url AS cover_image,
             NULL AS quantity,
             d.created_at
           FROM donations d
           LEFT JOIN users u ON u.id = d.donor_id
+          LEFT JOIN goals g ON g.id = d.goal_id
           WHERE d.message IS NOT NULL AND d.status = 'completed'
 
           UNION ALL
@@ -336,6 +339,7 @@ export class D1StatsRepository implements StatsRepository {
             o.total,
             'tip' AS type,
             t.product_name,
+            t.product_image AS cover_image,
             o.quantity,
             o.created_at
           FROM tip_orders o
@@ -357,6 +361,7 @@ export class D1StatsRepository implements StatsRepository {
       amount: row.amount,
       type: row.type,
       productName: row.product_name,
+      coverImage: row.cover_image,
       quantity: row.quantity,
       createdAt: row.created_at,
     }))

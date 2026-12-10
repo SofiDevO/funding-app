@@ -64,6 +64,7 @@ export interface RecentMessage {
   amount: number;
   type: "goal" | "tip";
   productName: string | null;
+  coverImage: string | null;
   quantity: number | null;
   createdAt: string;
 }

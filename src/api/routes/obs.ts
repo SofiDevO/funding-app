@@ -41,11 +41,20 @@ obs.post("/tts", async (c) => {
   }
 
   const { text, speaker } = await parseBody(c, obsSpeechSchema);
-  const audio = await env.AI.run(TTS_MODEL, {
-    text,
-    speaker: speaker ?? TTS_SPEAKER,
-    encoding: "mp3",
-  });
+
+  let audio: unknown;
+  try {
+    audio = await env.AI.run(TTS_MODEL, {
+      text,
+      speaker: speaker ?? TTS_SPEAKER,
+      encoding: "mp3",
+    });
+  } catch (error) {
+    // Includes the daily free-tier exhaustion (AiError 4006): the overlay
+    // falls back to the browser voice when this returns non-OK.
+    console.error("OBS TTS generation failed", error);
+    return new Response("TTS no disponible", { status: 502 });
+  }
   const body = toAudioBody(audio);
 
   if (!body) {

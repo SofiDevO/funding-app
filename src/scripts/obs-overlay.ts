@@ -414,7 +414,10 @@ async function fetchSpeech(
       body: JSON.stringify({ text }),
       signal: AbortSignal.timeout(TTS_TIMEOUT_MS),
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      console.warn(`OBS overlay TTS request failed with status ${response.status}; falling back to the browser voice`);
+      return null;
+    }
 
     const blob = await response.blob();
     return blob.size > 0 ? blob : null;

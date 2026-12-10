@@ -5,8 +5,9 @@ import Overview from "./_views/Overview.astro";
 import Goals from "./_views/Goals.astro";
 import Settings from "./_views/Settings.astro";
 import Tips from "./_views/Tips.astro";
+import Alerts from "./_views/Alerts.astro";
 
-const views = { overview: Overview, goals: Goals, settings: Settings, tips:Tips } as const;
+const views = { overview: Overview, goals: Goals, settings: Settings, tips: Tips, alerts: Alerts } as const;
 
 type ViewKey = keyof typeof views;
 

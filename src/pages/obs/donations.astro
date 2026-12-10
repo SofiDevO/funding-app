@@ -134,27 +134,21 @@ const alertVideo = "/alerts/afc8e396-91ff-4665-818a-ef5e298e932d.webm";
           0 0 26px rgba(88, 28, 135, 0.6);
       }
 
-      @keyframes bounce-in {
+      @keyframes scale-in-hor-center {
         0% {
-          opacity: 0;
-          transform: translate(var(--tx), var(--ty)) scale(0.55);
-        }
-        55% {
+          transform: translate(var(--tx), var(--ty)) scaleX(0);
           opacity: 1;
-          transform: translate(var(--tx), var(--ty)) scale(1.08);
-        }
-        78% {
-          transform: translate(var(--tx), var(--ty)) scale(0.97);
         }
         100% {
+          transform: translate(var(--tx), var(--ty)) scaleX(1);
           opacity: 1;
-          transform: translate(var(--tx), var(--ty)) scale(1);
         }
       }
 
       .alert-video-frame.has-text .donor,
       .alert-video-frame.has-text .caption {
-        animation: bounce-in 560ms cubic-bezier(0.22, 1.2, 0.36, 1) both;
+        animation: scale-in-hor-center 450ms cubic-bezier(0.25, 0.46, 0.45, 0.94)
+          both;
       }
 
       .caption :global(strong) {

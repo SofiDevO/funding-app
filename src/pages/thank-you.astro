@@ -219,6 +219,13 @@ export const prerender = false;
     const note = document.querySelector("[data-live-note]");
     if (!note) return;
     const text = note.querySelector("[data-live-text]");
+    const streamBtn = document.querySelector("[data-requires-live]");
+    // Local testing bypass: the queue holds the alert until the overlay
+    // connects, so the stream action stays available on localhost even
+    // while the channel is offline. In production it requires LIVE.
+    const isLocal =
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1";
 
     try {
       const res = await fetch("/api/twitch/live", { cache: "no-store" });
@@ -227,13 +234,24 @@ export const prerender = false;
       if (data.live === true) {
         note.dataset.liveState = "live";
         if (text) text.textContent = "El canal está en vivo. Tu mensaje sonará en el stream al enviarlo.";
+        if (streamBtn) streamBtn.hidden = false;
       } else {
         note.dataset.liveState = "offline";
-        if (text) text.textContent = "El canal está offline. Tu mensaje quedará en cola y sonará cuando el overlay se conecte.";
+        if (isLocal) {
+          if (text) text.textContent = "El canal está offline. Tu mensaje quedará en cola y sonará cuando el overlay se conecte.";
+          if (streamBtn) streamBtn.hidden = false;
+        } else if (text) {
+          text.textContent = "El canal está offline. Si publicas ahora solo aparecerá en el muro; puedes guardarlo para después.";
+        }
       }
     } catch {
       note.dataset.liveState = "unknown";
-      if (text) text.textContent = "No pudimos verificar si el canal está en vivo. Tu mensaje quedará en cola y sonará cuando el overlay se conecte.";
+      if (isLocal) {
+        if (text) text.textContent = "No pudimos verificar si el canal está en vivo. Tu mensaje quedará en cola y sonará cuando el overlay se conecte.";
+        if (streamBtn) streamBtn.hidden = false;
+      } else if (text) {
+        text.textContent = "No pudimos verificar si el canal está en vivo. Puedes publicar en el muro o guardar el mensaje.";
+      }
     }
   }
 

@@ -28,6 +28,8 @@ const RECONNECT_MIN_MS = 1_000;
 const RECONNECT_MAX_MS = 30_000;
 /** Visual-only window before the donor message is read aloud. */
 const SPEECH_DELAY_MS = 3_000;
+/** Wait before the text fades in, so the video intro plays unobstructed. */
+const TEXT_DELAY_MS = 1_000;
 /** Safety net in case the video never reports its end. */
 const VIDEO_TIMEOUT_MS = 30_000;
 /** Keeps the alert on screen a beat after everything finished. */
@@ -214,18 +216,25 @@ function start(stage: HTMLElement): void {
 
   async function play(alert: ObsAlert): Promise<void> {
     renderCaption(alert);
+    frame.classList.remove("has-text");
     layer.classList.add("is-visible");
 
     playSound(entrySound);
     const videoDone = playVideo();
 
-    await wait(SPEECH_DELAY_MS);
+    // The video opens its own frame first; the text fades in after the intro
+    // so it never covers that animation.
+    await wait(TEXT_DELAY_MS);
+    frame.classList.add("has-text");
+
+    await wait(SPEECH_DELAY_MS - TEXT_DELAY_MS);
     await speak(alert.speech, speechUrl, token);
 
     await videoDone;
     await wait(HOLD_AFTER_MS);
 
     layer.classList.remove("is-visible");
+    frame.classList.remove("has-text");
     await wait(320);
   }
 

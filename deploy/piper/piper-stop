@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Stops and removes the Piper TTS container. The built image (with the voice
-# model) stays in Docker, so the next start.sh is fast.
+# model) stays in Docker, so the next piper-start is fast.
 set -euo pipefail
 
-cd "$(dirname "$0")"
+APP_DIR="${PIPER_APP_DIR:-$HOME/piper-tts}"
+cd "$APP_DIR"
 
 docker compose down
 echo "Piper apagado."

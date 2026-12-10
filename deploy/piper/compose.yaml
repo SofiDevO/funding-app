@@ -11,7 +11,9 @@ services:
     mem_limit: 800m
     mem_reservation: 256m
     ports:
-      - "${BIND_IP:-192.168.100.50}:5001:5001"
+      - "${BIND_IP:-127.0.0.1}:5001:5001"
+    env_file:
+      - .env
     environment:
       - ORT_DISABLE_TELEMETRY=1
     healthcheck:

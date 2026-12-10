@@ -400,7 +400,7 @@ async function fetchSpeechBlob(
   const cloudBlob = await fetchSpeech(clean, speechUrl, token);
   if (cloudBlob) return cloudBlob;
 
-  return fetchLocalSpeech(clean, localTtsUrl);
+  return fetchLocalSpeech(clean, localTtsUrl, token);
 }
 
 /** Plays speech generated earlier; falls back to the browser voice, then silence. */
@@ -424,13 +424,20 @@ async function speakPrefetched(
   await wait(SILENT_WAIT_MS);
 }
 
-async function fetchLocalSpeech(text: string, localTtsUrl: string): Promise<Blob | null> {
+async function fetchLocalSpeech(
+  text: string,
+  localTtsUrl: string,
+  token: string,
+): Promise<Blob | null> {
   if (!localTtsUrl) return null;
 
   try {
     const response = await fetch(localTtsUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify({ text }),
       signal: AbortSignal.timeout(LOCAL_TTS_TIMEOUT_MS),
     });

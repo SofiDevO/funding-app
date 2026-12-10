@@ -7,6 +7,7 @@ loopback/LAN requests. Synthesis is serialized: one alert at a time.
 """
 
 import io
+import hmac
 import os
 import threading
 import wave
@@ -27,6 +28,9 @@ ALLOWED_ORIGINS = {
     if origin.strip()
 }
 MAX_CHARS = 1000
+# The tunnel hostname is public, so synthesis requires the same shared token
+# the overlay already carries. Expected via the server-side .env file.
+OBS_SECRET_TOKEN = os.environ.get("OBS_SECRET_TOKEN", "")
 
 voice = PiperVoice.load(MODEL_PATH)
 synthesis_lock = threading.Lock()
@@ -40,7 +44,7 @@ def add_cors_headers(response: Response) -> Response:
     if origin in ALLOWED_ORIGINS:
         response.headers["Access-Control-Allow-Origin"] = origin
     response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
-    response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
     response.headers["Access-Control-Allow-Private-Network"] = "true"
     response.headers["Vary"] = "Origin"
     return response
@@ -53,6 +57,14 @@ def health() -> Response:
 
 @app.post("/tts")
 def synthesize() -> Response:
+    if not OBS_SECRET_TOKEN:
+        return jsonify(error="tts auth is not configured"), 503
+
+    authorization = request.headers.get("Authorization", "")
+    presented = authorization[len("Bearer ") :].strip() if authorization.startswith("Bearer ") else ""
+    if not hmac.compare_digest(presented, OBS_SECRET_TOKEN):
+        return jsonify(error="unauthorized"), 401
+
     payload = request.get_json(silent=True) or {}
     text = payload.get("text")
     if not isinstance(text, str) or not text.strip():

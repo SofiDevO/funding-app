@@ -61,21 +61,21 @@ const triggerStatusCopy =
         placeholder={placeholder}
         required
       >{trigger?.message ?? ""}</textarea>
-      <p data-thank-you-error hidden class="text-sm text-red-400" role="alert">
+      <p data-thank-you-error hidden class="text-xs text-red-400" role="alert">
         No se pudo enviar el mensaje. Intenta de nuevo.
       </p>
-      <p data-thank-you-status hidden class="text-sm text-teal-300" role="status">
+      <p data-thank-you-status hidden class="text-xs text-teal-300" role="status">
         Mensaje enviado. Gracias por tu apoyo.
       </p>
       <div class="flex flex-wrap items-center gap-2">
-        <button
+        {/* <button
           data-thank-you-submit
           data-destination="wall"
           class="w-fit rounded-lg bg-amethyst-600 px-5 py-3 font-bold text-white transition hover:bg-amethyst-700 disabled:cursor-wait disabled:opacity-60"
           type="submit"
         >
           Publicar solo en el muro
-        </button>
+        </button> */}
         <button
           data-thank-you-submit
           data-destination="stream"
@@ -129,7 +129,7 @@ const triggerStatusCopy =
       <p data-thank-you-error hidden class="text-sm text-red-400" role="alert">
         No se pudo enviar el mensaje. Intenta de nuevo.
       </p>
-      <p data-thank-you-status hidden class="text-sm text-teal-300" role="status">
+      <p data-thank-you-status hidden class="text-xs text-teal-300" role="status">
         Mensaje enviado. Gracias por tu apoyo.
       </p>
       <button

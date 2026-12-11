@@ -3,19 +3,14 @@ import Layout from "@/layouts/Layout.astro";
 import CommentCard from "@/components/shared/comments/CommentCard.astro";
 import TopDonorTable from "./admin/_components/top-donor/TopDonorTable.astro";
 import { D1StatsRepository } from "@/infrastructure/database/stats.repository";
+import { getTierColor } from "@/lib/tier-colors";
 
 const stats = new D1StatsRepository(Astro.locals.db);
 const donors = await stats.findTopDonors(50);
 const comments = await stats.findRecentMessages(50);
-const tierColors = ["#00c950", "#ffb900", "#ff8904", "#ff6467"];
 
-function getTierColors(quantity: number): string {
-  if (quantity > 500) return tierColors[3];
-  if (quantity > 100) return tierColors[2];
-  if (quantity > 50) return tierColors[1];
-  if (quantity >= 10) return tierColors[0];
-  return "#ffffff";
-}
+// Shared implementation used across the site (see src/lib/tier-colors.ts).
+const getTierColors = getTierColor;
 ---
 
 <Layout title="Top Donantes">

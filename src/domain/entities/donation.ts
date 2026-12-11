@@ -5,6 +5,8 @@ export interface Donation{
     userName:string;
     userEmail:string;
     amount:number;
+    /** Net MXN credited to the goal (intended amount when fees are covered). */
+    credited:number;
     message:string | null;
     paymentMethod: string;
     paymentId:string | null;

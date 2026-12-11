@@ -9,6 +9,7 @@ import Layout from "@/layouts/Layout.astro";
 import Title from "@/components/shared/Title.astro";
 import ProgressBar from "@/components/goals/ProgressBar.astro";
 import { formatCurrency } from "@/lib/format";
+import { unlockedRewardTiers } from "@/lib/tier-colors";
 import ThankYouMessage from "@/components/shared/ThankYouMessage.astro";
 import { D1MessageTriggerRepository } from "@/infrastructure/database/message-trigger.repository";
 
@@ -31,6 +32,14 @@ const goal = donation
       donation.goalId,
     )
   : null;
+
+// Rewards unlock by the credited (net intended) amount, not the gross charge.
+const unlockedTiers =
+  goal && donation
+    ? unlockedRewardTiers(donation.credited ?? donation.amount).filter(
+        (tier) => goal.rewards[tier.key].length > 0,
+      )
+    : [];
 
 // A donor with a session owns the message trigger for this payment. Guests keep
 // the anonymous wall flow.
@@ -122,21 +131,36 @@ export const prerender = false;
             showAmounts
           />
 
-          {goal.rewards !== undefined && goal.rewards.length > 0 && (
+          {unlockedTiers.length > 0 && (
             <section class="border-t border-white/10 pt-3" aria-labelledby="goal-rewards-title">
               <h3 id="goal-rewards-title" class="mb-3 text-base font-bold text-amethyst-100">
-                Recompensas de esta meta
+                Recompensas desbloqueadas
               </h3>
-              <ul class="grid gap-2 sm:grid-cols-2">
-                {goal.rewards.map((reward) => (
-                  <li class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/4.5 px-3 py-2 text-sm leading-4 text-teal-200">
-                    <span aria-hidden="true" class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-300/15 text-xs font-bold text-teal-200">
-                      ✦
-                    </span>
-                    <span>{reward}</span>
-                  </li>
-                ))}
-              </ul>
+              {unlockedTiers.map((tier) => (
+                <div class="mt-4 first:mt-0">
+                  <h4
+                    class="flex items-center gap-2 text-sm font-bold"
+                    style={`color:${tier.color}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      class="inline-block h-2.5 w-2.5 rounded-full"
+                      style={`background:${tier.color}`}
+                    />
+                    {tier.label}
+                  </h4>
+                  <ul class="mt-2 grid gap-2 sm:grid-cols-2">
+                    {goal.rewards[tier.key].map((reward) => (
+                      <li class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/4.5 px-3 py-2 text-sm leading-4 text-teal-200">
+                        <span aria-hidden="true" class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-300/15 text-xs font-bold text-teal-200">
+                          ✦
+                        </span>
+                        <span>{reward}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </section>
           )}
         </article>

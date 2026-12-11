@@ -1,4 +1,4 @@
-import type { Goal } from "@/domain/entities/goal";
+import type { Goal, GoalRewards } from "@/domain/entities/goal";
 import { confirmDialog } from "@/components/shared/confirm-dialog";
 
 /**
@@ -31,7 +31,7 @@ interface GoalPayload {
   imageUrl: string;
   productUrl?: string;
   targetAmount: number;
-  rewards: string[];
+  rewards: GoalRewards;
   gallery: string[];
   status: Goal["status"];
 }
@@ -64,7 +64,11 @@ function readPayload(form: HTMLFormElement): GoalPayload | null {
     // Opcional: se omite cuando esta vacio para no enviar "" a z.url().
     ...(productUrl ? { productUrl } : {}),
     targetAmount,
-    rewards: readLines(data, "rewards"),
+    rewards: {
+      standard: readLines(data, "rewardsStandard"),
+      supporter: readLines(data, "rewardsSupporter"),
+      patron: readLines(data, "rewardsPatron"),
+    },
     gallery: readLines(data, "gallery"),
     status: readText(data, "status") as Goal["status"],
   };

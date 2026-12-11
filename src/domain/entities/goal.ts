@@ -6,6 +6,19 @@
  * attached. `status` is the lifecycle value persisted in D1
  * (`'active' | 'draft' | 'completed' | 'paused'`).
  */
+/**
+ * Reward tiers unlocked cumulatively by credited amount:
+ * `standard` from $10 MXN, `supporter` from $50, `patron` from $100.
+ * Higher tiers include every lower tier's rewards.
+ */
+export type RewardTierKey = "standard" | "supporter" | "patron";
+
+export interface GoalRewards {
+    standard: string[];
+    supporter: string[];
+    patron: string[];
+};
+
 export interface Goal{
     id:string;
     title:string;
@@ -15,7 +28,7 @@ export interface Goal{
     productUrl: string | null;
     targetAmount: number;
     currentAmount: number;
-    rewards:string[];
+    rewards:GoalRewards;
     gallery:string[];
     status: "active" | "draft" | "completed" |"paused";
     createdAt:string;
@@ -35,7 +48,7 @@ export interface GoalCreate {
     imageUrl:string;
     productUrl?:string;
     targetAmount:number;
-    rewards?: string[];
+    rewards?: GoalRewards;
     gallery?:string[];
     status?:Goal["status"];
 };

@@ -1,5 +1,6 @@
 ---
-import type { Goal } from "@/domain/entities/goal";
+import type { Goal, GoalRewards } from "@/domain/entities/goal";
+import { REWARD_TIERS } from "@/lib/tier-colors";
 
 /**
  * Formulario reutilizable de metas.
@@ -19,7 +20,7 @@ interface GoalFormValues {
   imageUrl?: string;
   productUrl?: string | null;
   targetAmount?: number;
-  rewards?: string[];
+  rewards?: GoalRewards;
   gallery?: string[];
   status?: Goal["status"];
 }
@@ -43,7 +44,11 @@ const values = {
   imageUrl: goal?.imageUrl ?? "",
   productUrl: goal?.productUrl ?? "",
   targetAmount: goal?.targetAmount ?? "",
-  rewards: (goal?.rewards ?? []).join("\n"),
+  rewards: {
+    standard: (goal?.rewards?.standard ?? []).join("\n"),
+    supporter: (goal?.rewards?.supporter ?? []).join("\n"),
+    patron: (goal?.rewards?.patron ?? []).join("\n"),
+  },
   gallery: goal?.gallery ?? [],
   status: goal?.status ?? "draft",
 };
@@ -187,16 +192,27 @@ const fieldWrapperClass = "flex flex-col gap-2"
       />
     </div>
 
-    <div class={fieldWrapperClass}>
-      <label for={`${formId}-rewards`} class={labelClass}>Rewards</label>
-      <textarea
-        id={`${formId}-rewards`}
-        name="rewards"
-        class={`${fieldClass} min-h-28 resize-y`}
-        spellcheck="false"
-      >{values.rewards}</textarea>
-      <p class={hintClass}>Una recompensa por linea (max. 20).</p>
-    </div>
+    {
+      REWARD_TIERS.map((tier) => (
+        <div class={fieldWrapperClass}>
+          <label for={`${formId}-rewards-${tier.key}`} class={labelClass}>
+            <span
+              aria-hidden="true"
+              class="mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-middle"
+              style={`background:${tier.color}`}
+            />
+            Recompensas {tier.label}
+          </label>
+          <textarea
+            id={`${formId}-rewards-${tier.key}`}
+            name={`rewards${tier.key[0].toUpperCase()}${tier.key.slice(1)}`}
+            class={`${fieldClass} min-h-24 resize-y`}
+            spellcheck="false"
+          >{values.rewards[tier.key]}</textarea>
+          <p class={hintClass}>Una recompensa por línea (máx. 20). Se suma a los niveles anteriores.</p>
+        </div>
+      ))
+    }
 
     <div class={`${fieldWrapperClass} md:col-span-2`}>
       <label for={`${formId}-galleryFiles`} class={labelClass}>Galería</label>

@@ -9,6 +9,7 @@ interface DonationRow {
   user_name: string;
   user_email: string;
   amount: number;
+  credited: number | null;
   message: string;
   payment_method: string;
   payment_id: string | null;
@@ -26,6 +27,7 @@ export class D1DonationRepository implements DonationRepository {
       userName: row.user_name,
       userEmail: row.user_email,
       amount: row.amount,
+      credited: row.credited ?? row.amount,
       message: row.message,
       paymentMethod: row.payment_method,
       paymentId: row.payment_id,

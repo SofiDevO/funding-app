@@ -13,6 +13,8 @@ const imageUrlSchema = z.union([
     ),
 ]);
 
+const rewardListSchema = z.array(z.string().trim().min(1).max(255)).max(20);
+
 export const goalSchema = z.object({
   title: z.string().trim().min(3).max(255),
   excerpt: z.string().trim().min(10).max(160),
@@ -20,7 +22,13 @@ export const goalSchema = z.object({
   imageUrl: imageUrlSchema,
   productUrl: z.url().optional(),
   targetAmount: z.number().positive().max(1_000_000),
-  rewards: z.array(z.string().trim().min(1).max(255)).max(20).optional(),
+  rewards: z
+    .object({
+      standard: rewardListSchema.default([]),
+      supporter: rewardListSchema.default([]),
+      patron: rewardListSchema.default([]),
+    })
+    .optional(),
   gallery: z.array(imageUrlSchema).max(10).optional(),
   status: z.enum(["active", "draft", "completed", "paused"]).optional(),
 });

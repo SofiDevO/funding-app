@@ -1,5 +1,6 @@
 import type { Goal, GoalCreate } from "../../domain/entities/goal";
 import type { GoalRepository } from "../../domain/interfaces/goal.repository";
+import { emptyGoalRewards, parseGoalRewards } from "@/lib/tier-colors";
 import { executeQuery, executeSingle } from "./d1-connection";
 
 /**
@@ -71,7 +72,7 @@ export class D1GoalRepository implements GoalRepository {
       productUrl: row.product_url,
       targetAmount: row.target_amount,
       currentAmount: row.current_amount,
-      rewards: parseJsonArray(row.rewards),
+      rewards: parseGoalRewards(row.rewards),
       gallery: parseJsonArray(row.gallery),
       status: row.status,
       createdAt: row.created_at,
@@ -131,7 +132,7 @@ export class D1GoalRepository implements GoalRepository {
         data.imageUrl,
         data.productUrl ?? null,
         data.targetAmount,
-        JSON.stringify(data.rewards ?? []),
+        JSON.stringify(data.rewards ?? emptyGoalRewards()),
         data.gallery ? JSON.stringify(data.gallery) : null,
         data.status ?? "draft",
       )

@@ -6,7 +6,7 @@ interface TriggerRow {
   id: string;
   source_type: MessageTrigger["sourceType"];
   source_id: string;
-  donor_id: string;
+  donor_id: string | null;
   donor_name: string;
   source_title: string;
   source_image: string | null;
@@ -64,30 +64,28 @@ export class D1MessageTriggerRepository implements MessageTriggerRepository {
   constructor(private readonly db: D1Database) {}
 
   async grantForDonation(donationId: string, donorId: string | null): Promise<void> {
-    if (!donorId) return;
     await this.db.prepare(
       `INSERT OR IGNORE INTO message_triggers (id, donor_id, donation_id, status)
        SELECT ?, d.donor_id, d.id, 'available'
        FROM donations d
-       WHERE d.id = ? AND d.donor_id = ? AND d.status = 'completed'`,
-    ).bind(crypto.randomUUID(), donationId, donorId).run();
+       WHERE d.id = ? AND d.status = 'completed' AND (? IS NULL OR d.donor_id = ?)`,
+    ).bind(crypto.randomUUID(), donationId, donorId, donorId).run();
   }
 
   async grantForTipOrder(tipOrderId: string, donorId: string | null): Promise<void> {
-    if (!donorId) return;
     await this.db.prepare(
       `INSERT OR IGNORE INTO message_triggers (id, donor_id, tip_order_id, status)
        SELECT ?, o.donor_id, o.id, 'available'
        FROM tip_orders o
-       WHERE o.id = ? AND o.donor_id = ? AND o.status = 'completed'`,
-    ).bind(crypto.randomUUID(), tipOrderId, donorId).run();
+       WHERE o.id = ? AND o.status = 'completed' AND (? IS NULL OR o.donor_id = ?)`,
+    ).bind(crypto.randomUUID(), tipOrderId, donorId, donorId).run();
   }
 
-  async findByIdForDonor(id: string, donorId: string): Promise<MessageTrigger | null> {
+  async findByIdForDonor(id: string, donorId: string | null): Promise<MessageTrigger | null> {
     const row = await executeSingle<TriggerRow>(
       this.db,
-      `${TRIGGER_SELECT} WHERE mt.id = ? AND mt.donor_id = ? LIMIT 1`,
-      [id, donorId],
+      `${TRIGGER_SELECT} WHERE mt.id = ? AND (? IS NULL OR mt.donor_id = ?) LIMIT 1`,
+      [id, donorId, donorId],
     );
     return row ? mapTrigger(row) : null;
   }
@@ -95,7 +93,7 @@ export class D1MessageTriggerRepository implements MessageTriggerRepository {
   async findByPaymentForDonor(
     paymentId: string,
     sourceType: "goal" | "tip",
-    donorId: string,
+    donorId: string | null,
   ): Promise<MessageTrigger | null> {
     const sourceColumn = sourceType === "goal" ? "donation_id" : "tip_order_id";
     const row = await executeSingle<TriggerRow>(
@@ -105,8 +103,8 @@ export class D1MessageTriggerRepository implements MessageTriggerRepository {
          SELECT ${sourceType === "goal" ? "id" : "id"}
          FROM ${sourceType === "goal" ? "donations" : "tip_orders"}
          WHERE payment_id = ?
-       ) AND mt.donor_id = ? LIMIT 1`,
-      [paymentId, donorId],
+       ) AND (? IS NULL OR mt.donor_id = ?) LIMIT 1`,
+      [paymentId, donorId, donorId],
     );
     return row ? mapTrigger(row) : null;
   }
@@ -128,53 +126,53 @@ export class D1MessageTriggerRepository implements MessageTriggerRepository {
     return (result.meta.changes ?? 0) > 0;
   }
 
-  async publishToWall(id: string, donorId: string, message: string): Promise<boolean> {
+  async publishToWall(id: string, donorId: string | null, message: string): Promise<boolean> {
     const trigger = await this.findByIdForDonor(id, donorId);
     if (!trigger || trigger.status !== "available") return false;
     const statements = trigger.sourceType === "goal"
       ? [
           this.db.prepare(
             `UPDATE donations SET message = ?
-             WHERE id = ? AND donor_id = ? AND status = 'completed'
+             WHERE id = ? AND (? IS NULL OR donor_id = ?) AND status = 'completed'
                AND (message IS NULL OR TRIM(message) = '')`,
-          ).bind(message, trigger.sourceId, donorId),
+          ).bind(message, trigger.sourceId, donorId, donorId),
           this.db.prepare(
             `UPDATE message_triggers SET message = ?, status = 'wall_only', used_at = datetime('now')
-             WHERE id = ? AND donor_id = ? AND status = 'available'
+             WHERE id = ? AND (? IS NULL OR donor_id = ?) AND status = 'available'
                AND EXISTS (SELECT 1 FROM donations WHERE id = ? AND message = ?)`,
-          ).bind(message, id, donorId, trigger.sourceId, message),
+          ).bind(message, id, donorId, donorId, trigger.sourceId, message),
         ]
       : [
           this.db.prepare(
             `UPDATE tip_orders SET message = ?
-             WHERE id = ? AND donor_id = ? AND status = 'completed'
+             WHERE id = ? AND (? IS NULL OR donor_id = ?) AND status = 'completed'
                AND (message IS NULL OR TRIM(message) = '')`,
-          ).bind(message, trigger.sourceId, donorId),
+          ).bind(message, trigger.sourceId, donorId, donorId),
           this.db.prepare(
             `UPDATE message_triggers SET message = ?, status = 'wall_only', used_at = datetime('now')
-             WHERE id = ? AND donor_id = ? AND status = 'available'
+             WHERE id = ? AND (? IS NULL OR donor_id = ?) AND status = 'available'
                AND EXISTS (SELECT 1 FROM tip_orders WHERE id = ? AND message = ?)`,
-          ).bind(message, id, donorId, trigger.sourceId, message),
+          ).bind(message, id, donorId, donorId, trigger.sourceId, message),
         ];
     const results = await this.db.batch(statements);
     return (results[0]?.meta.changes ?? 0) > 0 && (results[1]?.meta.changes ?? 0) > 0;
   }
 
-  async queueForStream(id: string, donorId: string, message: string): Promise<boolean> {
+  async queueForStream(id: string, donorId: string | null, message: string): Promise<boolean> {
     const trigger = await this.findByIdForDonor(id, donorId);
     if (!trigger || trigger.status !== "available") return false;
     const sourceTable = trigger.sourceType === "goal" ? "donations" : "tip_orders";
     const sourceIdColumn = "id";
     const source = this.db.prepare(
       `UPDATE ${sourceTable} SET message = ?
-       WHERE ${sourceIdColumn} = ? AND donor_id = ? AND status = 'completed'
+       WHERE ${sourceIdColumn} = ? AND (? IS NULL OR donor_id = ?) AND status = 'completed'
          AND (message IS NULL OR TRIM(message) = '')`,
-    ).bind(message, trigger.sourceId, donorId);
+    ).bind(message, trigger.sourceId, donorId, donorId);
     const state = this.db.prepare(
       `UPDATE message_triggers SET message = ?, status = 'queued', used_at = datetime('now')
-       WHERE id = ? AND donor_id = ? AND status = 'available'
+       WHERE id = ? AND (? IS NULL OR donor_id = ?) AND status = 'available'
          AND EXISTS (SELECT 1 FROM ${sourceTable} WHERE id = ? AND message = ?)`,
-    ).bind(message, id, donorId, trigger.sourceId, message);
+    ).bind(message, id, donorId, donorId, trigger.sourceId, message);
     const results = await this.db.batch([source, state]);
     return (results[0]?.meta.changes ?? 0) > 0 && (results[1]?.meta.changes ?? 0) > 0;
   }

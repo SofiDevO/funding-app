@@ -70,14 +70,12 @@ webhooks.post("/stripe", async (c) => {
     paymentId: order.paymentId,
   });
 
-  if (order.donorId) {
-    const donation = await donations.findByPaymentID(order.paymentId);
-    if (donation) {
-      await new D1MessageTriggerRepository(c.get("db")).grantForDonation(
-        donation.id,
-        order.donorId,
-      );
-    }
+  const donation = await donations.findByPaymentID(order.paymentId);
+  if (donation) {
+    await new D1MessageTriggerRepository(c.get("db")).grantForDonation(
+      donation.id,
+      order.donorId,
+    );
   }
 
   // TODO(OBS): emitir el evento `donation` via WebSocket cuando exista el

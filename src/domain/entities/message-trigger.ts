@@ -4,7 +4,8 @@ export interface MessageTrigger {
   id: string;
   sourceType: "goal" | "tip";
   sourceId: string;
-  donorId: string;
+  /** Owning account id; null for anonymous (guest) payments. */
+  donorId: string | null;
   donorName: string;
   sourceTitle: string;
   sourceImage: string | null;

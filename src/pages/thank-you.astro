@@ -35,7 +35,7 @@ const goal = donation
 // A donor with a session owns the message trigger for this payment. Guests keep
 // the anonymous wall flow.
 const donorId = Astro.locals.user?.role === "donor" ? Astro.locals.user.id : null;
-const trigger = donorId && sessionId
+const trigger = sessionId
   ? await new D1MessageTriggerRepository(Astro.locals.db).findByPaymentForDonor(
       sessionId,
       checkoutType === "tip" ? "tip" : "goal",
@@ -83,7 +83,7 @@ export const prerender = false;
         <a class="text-teal-300 underline" href="/#tips">Volver al carrusel</a>
       </section>
     ) : donation && goal ? (
-      <section class="mx-auto flex min-h-screen w-full max-w-3xl flex-col justify-center gap-6 px-4 py-12">
+      <section class="mx-auto flex min-h-screen w-full max-w-3xl flex-col justify-center gap-4 px-4 py-8">
         <header class="flex flex-col items-center gap-3 text-center">
         <Title
           as="h1"
@@ -91,14 +91,11 @@ export const prerender = false;
           title="¡Gracias por tu donación!"
           isGradient
         />
-        <p class="max-w-xl text-base leading-7 text-white/75">
-          Tu apoyo impulsa una meta que importa.
-        </p>
         </header>
 
         <article
           aria-labelledby="donation-goal-title"
-          class="flex flex-col gap-6 rounded-3xl border border-white/10 bg-[linear-gradient(140deg,rgba(85,45,119,.3),rgba(16,13,25,.88))] p-5 shadow-2xl shadow-black/20 backdrop-blur-sm sm:p-7"
+          class="flex flex-col gap-2 rounded-3xl border border-white/10 bg-[linear-gradient(140deg,rgba(85,45,119,.3),rgba(16,13,25,.88))] p-5 shadow-2xl shadow-black/20 backdrop-blur-sm sm:py-2 sm:px-3"
         >
           <header class="flex items-center gap-4 sm:gap-5">
             <img
@@ -109,10 +106,8 @@ export const prerender = false;
               height="96"
             />
             <div class="flex min-w-0 flex-col gap-1.5">
-              <p class="text-sm font-semibold text-amethyst-200/80">Meta que apoyaste</p>
-              <h2 id="donation-goal-title" class="text-xl font-bold leading-snug text-white sm:text-2xl">
-                {goal.title}
-              </h2>
+
+              <Title id="donation-goal-title" isGradient title={goal.title} class="text-left text-xl font-bold leading-snug sm:text-2xl"/>
               <p class="text-sm leading-6 text-white/75">
                 Tu aporte de <strong class="font-bold text-teal-300">{formatCurrency(donation.amount)}</strong> ya forma parte de esta meta.
               </p>
@@ -128,13 +123,13 @@ export const prerender = false;
           />
 
           {goal.rewards !== undefined && goal.rewards.length > 0 && (
-            <section class="border-t border-white/10 pt-5" aria-labelledby="goal-rewards-title">
+            <section class="border-t border-white/10 pt-3" aria-labelledby="goal-rewards-title">
               <h3 id="goal-rewards-title" class="mb-3 text-base font-bold text-amethyst-100">
                 Recompensas de esta meta
               </h3>
               <ul class="grid gap-2 sm:grid-cols-2">
                 {goal.rewards.map((reward) => (
-                  <li class="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.045] px-3 py-3 text-sm leading-6 text-white/90">
+                  <li class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/4.5 px-3 py-2 text-sm leading-4 text-teal-200">
                     <span aria-hidden="true" class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-300/15 text-xs font-bold text-teal-200">
                       ✦
                     </span>

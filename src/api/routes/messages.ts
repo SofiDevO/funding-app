@@ -57,12 +57,16 @@ messages.post("/thank-you/message", optionalAuth, async (c)=>{
     const body = await parseBody(c, thankYouMessageSchema);
     const sessionUser = c.get("optionalUser");
 
-    if (sessionUser?.role === "donor") {
+    // The payment session id is the bearer credential for this endpoint, so
+    // guests publish through their trigger too; a signed donor session only
+    // narrows the lookup to that donor's own trigger.
+    const donorId = sessionUser?.role === "donor" ? sessionUser.id : null;
+    {
         const triggers = new D1MessageTriggerRepository(c.get("db"));
         const trigger = await triggers.findByPaymentForDonor(
             body.session_id,
             body.type === "tip" ? "tip" : "goal",
-            sessionUser.id,
+            donorId,
         );
 
         if (trigger) {
@@ -77,7 +81,7 @@ messages.post("/thank-you/message", optionalAuth, async (c)=>{
                 : null;
             const saved = body.destination === "stream"
                 ? streamResult?.published === true
-                : await triggers.publishToWall(trigger.id, sessionUser.id, body.message);
+                : await triggers.publishToWall(trigger.id, donorId, body.message);
             if (!saved) throw new ConflictError("Este mensaje ya fue utilizado");
             return c.json({
                 success: true,

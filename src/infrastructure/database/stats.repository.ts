@@ -325,7 +325,8 @@ export class D1StatsRepository implements StatsRepository {
             NULL AS quantity,
             d.created_at
           FROM donations d
-          LEFT JOIN users u ON u.id = d.donor_id
+          LEFT JOIN users u ON (d.donor_id IS NOT NULL AND u.id = d.donor_id)
+            OR (d.donor_id IS NULL AND LOWER(u.email) = LOWER(TRIM(d.user_email)))
           LEFT JOIN goals g ON g.id = d.goal_id
           WHERE d.message IS NOT NULL AND d.status = 'completed'
 
@@ -343,7 +344,8 @@ export class D1StatsRepository implements StatsRepository {
             o.quantity,
             o.created_at
           FROM tip_orders o
-          LEFT JOIN users u ON LOWER(u.email) = LOWER(TRIM(o.user_email))
+          LEFT JOIN users u ON (o.donor_id IS NOT NULL AND u.id = o.donor_id)
+            OR (o.donor_id IS NULL AND LOWER(u.email) = LOWER(TRIM(o.user_email)))
           LEFT JOIN tips t ON t.id = o.tip_id
           WHERE o.message IS NOT NULL AND o.status = 'completed'
         )

@@ -49,30 +49,35 @@ function initAlertsTest(): void {
 }
 
 function initCopyButton(): void {
-  const button = document.querySelector<HTMLButtonElement>("[data-alerts-copy-button]");
   const feedback = document.querySelector<HTMLElement>("[data-alerts-copy-feedback]");
-  if (!button || button.dataset.bound === "true") return;
-  button.dataset.bound = "true";
+  if (!feedback) return;
 
   let hideTimer: number | null = null;
 
-  button.addEventListener("click", async () => {
-    const url = button.dataset.overlayUrl ?? "";
-    const copied = url.length > 0 && (await copyToClipboard(url));
+  // One button per overlay URL (mensajes, mascotas); each carries its own
+  // full URL in data-overlay-url and shares the single feedback line.
+  const buttons = document.querySelectorAll<HTMLButtonElement>("[data-alerts-copy-button]");
+  for (const button of buttons) {
+    if (button.dataset.bound === "true") continue;
+    button.dataset.bound = "true";
 
-    if (!feedback) return;
-    feedback.hidden = false;
-    feedback.classList.toggle("text-red-300", !copied);
-    feedback.classList.toggle("text-teal-300", copied);
-    feedback.textContent = copied
-      ? "Se ha copiado al portapapeles."
-      : "No se pudo copiar el enlace.";
+    button.addEventListener("click", async () => {
+      const url = button.dataset.overlayUrl ?? "";
+      const copied = url.length > 0 && (await copyToClipboard(url));
 
-    if (hideTimer !== null) window.clearTimeout(hideTimer);
-    hideTimer = window.setTimeout(() => {
-      feedback.hidden = true;
-    }, 4_000);
-  });
+      feedback.hidden = false;
+      feedback.classList.toggle("text-red-300", !copied);
+      feedback.classList.toggle("text-teal-300", copied);
+      feedback.textContent = copied
+        ? "Se ha copiado al portapapeles."
+        : "No se pudo copiar el enlace.";
+
+      if (hideTimer !== null) window.clearTimeout(hideTimer);
+      hideTimer = window.setTimeout(() => {
+        feedback.hidden = true;
+      }, 4_000);
+    });
+  }
 }
 
 async function copyToClipboard(text: string): Promise<boolean> {

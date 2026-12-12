@@ -25,8 +25,10 @@ export const goalSchema = z.object({
   rewards: z
     .object({
       standard: rewardListSchema.default([]),
+      friend: rewardListSchema.default([]),
       supporter: rewardListSchema.default([]),
       patron: rewardListSchema.default([]),
+      legend: rewardListSchema.default([]),
     })
     .optional(),
   gallery: z.array(imageUrlSchema).max(10).optional(),

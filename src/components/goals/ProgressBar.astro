@@ -11,7 +11,7 @@ interface Props {
   goalId: string;
   currentAmount: number;
   targetAmount: number;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
   /** When provided, renders the goal status pill next to the percentage. */
   status?: Goal["status"];
   /** When true, renders "$current de $target" and "$remaining restantes". */
@@ -198,6 +198,19 @@ const statusInfo = status ? STATUSES[status] : null;
   .goal-progress[data-progress-size="md"] .goal-progress__bar,
   .goal-progress[data-progress-size="md"] .goal-progress__bar {
     height: 8px;
+  }
+
+  .goal-progress[data-progress-size="lg"] .goal-progress__label {
+    font-size: 1.25rem;
+  }
+
+  .goal-progress[data-progress-size="lg"] .goal-progress__bar {
+    height: 12px;
+    border-radius: 999px;
+  }
+
+  .goal-progress[data-progress-size="lg"] .goal-progress__amounts {
+    font-size: 0.875rem;
   }
 
   .goal-progress[data-progress-size="md"] .goal-progress__bar {

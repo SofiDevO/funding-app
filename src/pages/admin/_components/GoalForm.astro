@@ -1,5 +1,5 @@
 ---
-import type { Goal, GoalRewards } from "@/domain/entities/goal";
+import type { Goal, GoalRewards, RewardTierKey } from "@/domain/entities/goal";
 import { REWARD_TIERS } from "@/lib/tier-colors";
 
 /**
@@ -44,11 +44,9 @@ const values = {
   imageUrl: goal?.imageUrl ?? "",
   productUrl: goal?.productUrl ?? "",
   targetAmount: goal?.targetAmount ?? "",
-  rewards: {
-    standard: (goal?.rewards?.standard ?? []).join("\n"),
-    supporter: (goal?.rewards?.supporter ?? []).join("\n"),
-    patron: (goal?.rewards?.patron ?? []).join("\n"),
-  },
+  rewards: Object.fromEntries(
+    REWARD_TIERS.map((tier) => [tier.key, (goal?.rewards?.[tier.key] ?? []).join("\n")]),
+  ) as Record<RewardTierKey, string>,
   gallery: goal?.gallery ?? [],
   status: goal?.status ?? "draft",
 };

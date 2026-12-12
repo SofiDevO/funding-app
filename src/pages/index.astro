@@ -83,8 +83,8 @@ const [goals, completedGoals] = await Promise.all([
   .grid-container {
     margin-top: 2rem;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(550px, 1fr));
-    gap: 0.8rem;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
     width: 100%;
   }
   .completed-grid {
@@ -96,8 +96,8 @@ const [goals, completedGoals] = await Promise.all([
   }
   @media screen and (max-width: 768px) {
     .grid-container {
-      gap: 2rem;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+      grid-template-columns: 1fr;
     }
     .completed-grid {
       grid-template-columns: 1fr;

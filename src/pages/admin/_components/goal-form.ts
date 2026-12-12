@@ -66,8 +66,10 @@ function readPayload(form: HTMLFormElement): GoalPayload | null {
     targetAmount,
     rewards: {
       standard: readLines(data, "rewardsStandard"),
+      friend: readLines(data, "rewardsFriend"),
       supporter: readLines(data, "rewardsSupporter"),
       patron: readLines(data, "rewardsPatron"),
+      legend: readLines(data, "rewardsLegend"),
     },
     gallery: readLines(data, "gallery"),
     status: readText(data, "status") as Goal["status"],

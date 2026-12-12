@@ -14,9 +14,10 @@ function grossUpFees(net) {
 // Tier colors mirror src/lib/tier-colors.ts (REWARD_TIERS + getTierColor):
 // the card border and donate button repaint with the selected amount's tier.
 const TIER_STOPS = [
-  [500, "#ff6467"],
+  [200, "#ff6467"],
   [100, "#ff8904"],
   [50, "#ffb900"],
+  [20, "#a3e635"],
   [10, "#00c950"],
 ];
 

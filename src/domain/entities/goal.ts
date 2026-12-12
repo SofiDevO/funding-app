@@ -8,15 +8,18 @@
  */
 /**
  * Reward tiers unlocked cumulatively by credited amount:
- * `standard` from $10 MXN, `supporter` from $50, `patron` from $100.
+ * `standard` from $10 MXN, `friend` from $20, `supporter` from $50,
+ * `patron` from $100 and `legend` from $200.
  * Higher tiers include every lower tier's rewards.
  */
-export type RewardTierKey = "standard" | "supporter" | "patron";
+export type RewardTierKey = "standard" | "friend" | "supporter" | "patron" | "legend";
 
 export interface GoalRewards {
     standard: string[];
+    friend: string[];
     supporter: string[];
     patron: string[];
+    legend: string[];
 };
 
 export interface Goal{

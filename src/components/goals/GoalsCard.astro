@@ -24,36 +24,39 @@ const cover = image || thumbnail.src;
 
 // The supporter tier ($50) starts selected; its color seeds --tier-color and
 // the client script repaints the card whenever the donor picks another tier.
-const defaultTier = REWARD_TIERS[1];
+const defaultTier =
+  REWARD_TIERS.find((tier) => tier.key === "supporter") ?? REWARD_TIERS[0];
 const defaultAmount = defaultTier.minAmount;
 const defaultFee = calcFee(defaultAmount);
 const defaultTotal = grossUpFees(defaultAmount);
 
 const tierShortLabels: Record<RewardTierKey, string> = {
   standard: "Base",
+  friend: "Amistad",
   supporter: "Colaborador",
   patron: "Patrón",
+  legend: "Leyenda",
 };
 ---
 
 <article
   {...rest}
   data-goal-card
-  class="goal-card flex flex-col items-center rounded-2xl bg-violet-900/40 w-full h-full px-4 py-4 text-white overflow-hidden bg-amethyst-947/55 shadow-lg shadow-black/30 backdrop-blur-sm"
+  class="goal-card flex flex-col rounded-2xl w-full h-full px-5 py-5 text-white overflow-hidden shadow-lg shadow-black/30"
   style={`--tier-color:${defaultTier.color}`}
 >
-  <div class="flex flex-col md:flex-row items-center gap-4 w-full h-full overflow-hidden">
+  <div class="flex flex-col md:flex-row items-stretch gap-5 w-full h-full overflow-hidden">
     <div
-      class="w-full flex flex-col md:max-w-40 h-full md:min-h-full rounded-2xl overflow-hidden shadow-amethyst-800/40 shadow-lg group"
+      class="goal-card__image w-full shrink-0 aspect-[16/9] md:aspect-auto md:w-80 lg:w-96 md:min-h-56 rounded-2xl overflow-hidden group"
       transition:name={`goal-image-${id}`}
     >
       <img
         src={cover}
         alt={`Portada de ${title}`}
-        class="w-full h-full object-contain md:object-cover group-hover:scale-105 transition-transform duration-300"
+        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
       />
     </div>
-    <div class="flex flex-col items-start gap-3 w-full h-full">
+    <div class="flex min-w-0 flex-1 flex-col items-start gap-3 w-full h-full">
       <Title
         as="h3"
         isGradient
@@ -75,6 +78,7 @@ const tierShortLabels: Record<RewardTierKey, string> = {
             currentAmount={currentAmount}
             targetAmount={targetAmount}
             status={status}
+            size="lg"
             showAmounts
           />
         </div>
@@ -94,7 +98,7 @@ const tierShortLabels: Record<RewardTierKey, string> = {
             <legend class="mb-2 text-sm font-semibold text-white/85">
               Elige un monto
             </legend>
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {
                 REWARD_TIERS.map((tier) => (
                   <label
@@ -183,8 +187,36 @@ const tierShortLabels: Record<RewardTierKey, string> = {
 
 <style>
   .goal-card {
+    position: relative;
     border: 1px solid color-mix(in srgb, var(--tier-color) 42%, transparent);
+    background: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--tier-color) 9%, #141118),
+      #0b0910 62%
+    );
     transition: border-color 350ms ease;
+  }
+
+  /* Diffused tier-color glow behind the content; repainted by --tier-color. */
+  .goal-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(620px circle at 12% 8%, color-mix(in srgb, var(--tier-color) 34%, transparent), transparent 65%),
+      radial-gradient(520px circle at 102% 108%, color-mix(in srgb, var(--tier-color) 20%, transparent), transparent 62%);
+    filter: blur(6px);
+  }
+
+  .goal-card > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .goal-card__image {
+    box-shadow: 0 20px 44px -18px color-mix(in srgb, var(--tier-color) 60%, transparent);
+    transition: box-shadow 350ms ease;
   }
 
   .amount-chip {

@@ -17,15 +17,18 @@ export interface RewardTier {
 
 export const REWARD_TIERS: readonly RewardTier[] = [
   { key: "standard", minAmount: 10, color: "#00c950", label: "Desde $10 MXN" },
+  { key: "friend", minAmount: 20, color: "#a3e635", label: "Desde $20 MXN" },
   { key: "supporter", minAmount: 50, color: "#ffb900", label: "Desde $50 MXN" },
   { key: "patron", minAmount: 100, color: "#ff8904", label: "Desde $100 MXN" },
+  { key: "legend", minAmount: 200, color: "#ff6467", label: "Desde $200 MXN" },
 ];
 
-/** Wall color for any amount, including the top band above the patron tier. */
+/** Wall color for any amount, following the same tier thresholds. */
 export function getTierColor(amount: number): string {
-  if (amount >= 500) return "#ff6467";
+  if (amount >= 200) return "#ff6467";
   if (amount >= 100) return "#ff8904";
   if (amount >= 50) return "#ffb900";
+  if (amount >= 20) return "#a3e635";
   if (amount >= 10) return "#00c950";
   return "#ffffff";
 }
@@ -36,7 +39,7 @@ export function unlockedRewardTiers(amount: number): RewardTier[] {
 }
 
 export function emptyGoalRewards(): GoalRewards {
-  return { standard: [], supporter: [], patron: [] };
+  return { standard: [], friend: [], supporter: [], patron: [], legend: [] };
 }
 
 function stringList(value: unknown): string[] {
@@ -70,8 +73,10 @@ export function parseGoalRewards(value: string | null | unknown): GoalRewards {
     const record = parsed as Record<string, unknown>;
     return {
       standard: stringList(record.standard),
+      friend: stringList(record.friend),
       supporter: stringList(record.supporter),
       patron: stringList(record.patron),
+      legend: stringList(record.legend),
     };
   }
 

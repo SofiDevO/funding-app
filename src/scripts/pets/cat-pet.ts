@@ -7,6 +7,13 @@
  * (walk / idle / rest, occasional grooming), celebrate a repeat donation
  * with a jump or a somersault, and walk out when evicted by the cat cap.
  *
+ * Cats are permanent residents across streams: the roster (donor keys in
+ * arrival order, each with its last-donation timestamp) is persisted in
+ * localStorage and restored on load, so a cat stays until newer donors push
+ * it out at the cap — or until its donor has not donated for 10 days, which
+ * walks it out as well. A repeat donation renews both the eviction order
+ * and the 10-day clock.
+ *
  * The layer is deliberately disposable: if anything here throws, the alert
  * flow in `obs-overlay.ts` must keep working, so callers wrap it in
  * try/catch and `spawnForAlert` never touches the alert queue or its ack.
@@ -78,9 +85,26 @@ interface Pet {
   modeEndsAt: number;
   /** Monotonic spawn order, used to evict the oldest cat at the cap. */
   seq: number;
+  /** Epoch ms of the donor's last donation; expiry is measured from here. */
+  lastDonationAt: number;
 }
 
 const STORAGE_KEY = "obs-pets:v1";
+const ROSTER_KEY = "obs-pets:roster:v1";
+
+/**
+ * One persisted resident: enough to rebuild the cat exactly as it was.
+ * `updatedAt` is the epoch ms of the donor's last donation; the cat expires
+ * `CAT_TTL_MS` after it (a repeat donation renews the residence).
+ */
+interface RosterEntry {
+  key: string;
+  displayName: string;
+  updatedAt: number;
+}
+
+/** Cats are permanent across streams, but only for 10 days without donating. */
+const CAT_TTL_MS = 10 * 24 * 60 * 60 * 1_000;
 const WALK_MIN_PX_S = 55;
 const WALK_MAX_PX_S = 120;
 const CELEBRATIONS: readonly CatAnimationId[] = ["jump", "somersault"];
@@ -117,26 +141,58 @@ export function mountPetLayer(
 
     const existing = pets.get(key);
     if (existing) {
+      // A repeat donor becomes the newest resident, so the eviction order
+      // (and the persisted roster) follows latest activity, not first arrival.
+      // The donation also renews the 10-day residence.
       existing.seq = ++seq;
+      existing.lastDonationAt = Date.now();
+      persistRoster();
       celebrate(existing);
       return;
     }
 
     if (pets.size >= maxCats) evictOldest();
 
-    const pet = createPet(key, displayName);
-    pets.set(key, pet);
+    addPet(createPet(key, displayName, "entry"), true);
+    persistRoster();
+  }
+
+  /** Registers a pet element, preloads its sheets and gives it a first mode. */
+  function addPet(pet: Pet, entering: boolean): void {
+    pets.set(pet.key, pet);
     layer.appendChild(pet.root);
     preloadSheets(pet.appearance);
     if (reducedMotion) {
       applyMode(pet, "idle");
     } else {
-      startWalking(pet, true);
+      startWalking(pet, entering);
     }
     place(pet);
   }
 
-  function createPet(key: string, displayName: string): Pet {
+  /**
+   * Restores the persisted residents, oldest first, so eviction order after
+   * a reload matches the order before it. Restored cats start already inside
+   * the stage instead of walking in from an edge. Residents whose last
+   * donation is older than the TTL expired while the overlay was closed and
+   * are dropped instead of restored.
+   */
+  function restoreRoster(): void {
+    const now = Date.now();
+    // Keep the newest residents if the cap shrank since the roster was saved.
+    for (const entry of loadRoster().slice(-maxCats)) {
+      if (disposed || pets.has(entry.key) || pets.size >= maxCats) continue;
+      if (now - entry.updatedAt > CAT_TTL_MS) continue;
+      addPet(createPet(entry.key, entry.displayName, "restore", entry.updatedAt), false);
+    }
+  }
+
+  function createPet(
+    key: string,
+    displayName: string,
+    placement: "entry" | "restore",
+    lastDonationAt: number = Date.now(),
+  ): Pet {
     const appearance = loadIdentity(key) ?? appearanceForDonor(displayName);
     saveIdentity(key, appearance);
 
@@ -202,12 +258,14 @@ export function mountPetLayer(
       accessoryImg,
       eyesImg,
       // Entry: just off-screen on the side it walks in from, with jitter so
-      // simultaneous spawns do not stack on the exact same spot.
-      x: reducedMotion
-        ? Math.random() * Math.max(0, stageWidth() - spriteSize)
-        : fromLeft
-          ? -spriteSize - 8 - Math.random() * 160
-          : stageWidth() + 8 + Math.random() * 160,
+      // simultaneous spawns do not stack on the exact same spot. Restored
+      // residents start already inside the stage.
+      x:
+        reducedMotion || placement === "restore"
+          ? Math.random() * Math.max(0, stageWidth() - spriteSize)
+          : fromLeft
+            ? -spriteSize - 8 - Math.random() * 160
+            : stageWidth() + 8 + Math.random() * 160,
       dir: fromLeft ? 1 : -1,
       speed: WALK_MIN_PX_S + Math.random() * (WALK_MAX_PX_S - WALK_MIN_PX_S),
       mode: "walk",
@@ -217,6 +275,7 @@ export function mountPetLayer(
       animToken: 0,
       modeEndsAt: Number.POSITIVE_INFINITY,
       seq: ++seq,
+      lastDonationAt,
     };
   }
 
@@ -238,12 +297,58 @@ export function mountPetLayer(
     if (!oldest) {
       // Every cat is already leaving; drop the oldest outright to make room.
       const first = pets.values().next().value as Pet | undefined;
-      if (first) remove(first);
+      if (first) {
+        remove(first);
+        persistRoster();
+      }
       return;
     }
-    oldest.mode = "leaving";
-    oldest.dir = oldest.x < stageWidth() / 2 ? -1 : 1;
-    setAnimation(oldest, petWalkAnim(oldest.dir), "leaving");
+    beginLeaving(oldest);
+    // Eviction is permanent from this moment, even if the browser source is
+    // reloaded while the cat is still walking out.
+    persistRoster();
+  }
+
+  /** Sends a cat walking out toward the nearest edge (eviction or expiry). */
+  function beginLeaving(pet: Pet): void {
+    if (pet.mode === "leaving") return;
+    pet.mode = "leaving";
+    pet.dir = pet.x < stageWidth() / 2 ? -1 : 1;
+    setAnimation(pet, petWalkAnim(pet.dir), "leaving");
+  }
+
+  /** Cats whose donor has not donated for over the TTL walk out for good. */
+  function pruneExpired(): void {
+    const now = Date.now();
+    let changed = false;
+    for (const pet of pets.values()) {
+      if (pet.mode !== "leaving" && now - pet.lastDonationAt > CAT_TTL_MS) {
+        beginLeaving(pet);
+        changed = true;
+      }
+    }
+    if (changed) persistRoster();
+  }
+
+  /**
+   * Persists the resident roster (oldest first, leaving cats excluded) so the
+   * next load restores exactly who lives here now.
+   */
+  function persistRoster(): void {
+    try {
+      const entries: RosterEntry[] = [...pets.values()]
+        .filter((pet) => pet.mode !== "leaving")
+        .sort((a, b) => a.seq - b.seq)
+        .map((pet) => ({
+          key: pet.key,
+          displayName: pet.displayName,
+          updatedAt: pet.lastDonationAt,
+        }));
+      window.localStorage.setItem(ROSTER_KEY, JSON.stringify(entries));
+    } catch {
+      // Storage unavailable: residents still live for this session, and the
+      // deterministic appearance keeps their identity when they return.
+    }
   }
 
   function petWalkAnim(dir: 1 | -1): CatAnimationId {
@@ -363,6 +468,8 @@ export function mountPetLayer(
     const width = stageWidth();
     const maxX = width - spriteSize;
 
+    pruneExpired();
+
     for (const pet of [...pets.values()]) {
       if (!reducedMotion && (pet.mode === "walk" || pet.mode === "leaving")) {
         pet.x += pet.dir * pet.speed * dt;
@@ -422,8 +529,50 @@ export function mountPetLayer(
 
   lastTick = performance.now();
   frameId = window.requestAnimationFrame(tick);
+  restoreRoster();
 
   return { spawnForAlert, dispose };
+}
+
+/**
+ * Loads the persisted roster; malformed entries are skipped, never fatal.
+ * Entries saved before the TTL existed have no `updatedAt`: they are granted
+ * a full TTL from first load under this format instead of expiring at once.
+ * The short-lived `{startedAt, entries}` shape is also accepted.
+ */
+function loadRoster(): RosterEntry[] {
+  try {
+    const raw = window.localStorage.getItem(ROSTER_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    const list = Array.isArray(parsed)
+      ? parsed
+      : typeof parsed === "object" && parsed !== null
+        ? (parsed as { entries?: unknown }).entries
+        : null;
+    if (!Array.isArray(list)) return [];
+
+    const now = Date.now();
+    const entries: RosterEntry[] = [];
+    for (const entry of list) {
+      if (typeof entry !== "object" || entry === null) continue;
+      const candidate = entry as Partial<RosterEntry>;
+      if (typeof candidate.key !== "string" || typeof candidate.displayName !== "string") {
+        continue;
+      }
+      entries.push({
+        key: candidate.key,
+        displayName: candidate.displayName,
+        updatedAt:
+          typeof candidate.updatedAt === "number" && Number.isFinite(candidate.updatedAt)
+            ? candidate.updatedAt
+            : now,
+      });
+    }
+    return entries;
+  } catch {
+    return [];
+  }
 }
 
 /** Inline-critical styles for the accessory/eye overlay images (see createPet). */

@@ -9,6 +9,12 @@
  * acknowledged, an alert could be consumed before the alerts overlay ever
  * played it. Because the DO replays pending alerts on every (re)connect,
  * seen alert ids are deduplicated here instead.
+ *
+ * Cats are permanent across streams: the pet layer persists its roster in
+ * localStorage and restores it on load, expiring cats whose donor has not
+ * donated for 10 days. Closing OBS or ending the stream does not remove
+ * them; only the 12-cat cap (newer donors push older cats out) and the
+ * 10-day expiry do.
  */
 
 import { mountPetLayer, type PetLayerHandle } from "./pets/cat-pet";

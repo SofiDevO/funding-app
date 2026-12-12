@@ -5,16 +5,20 @@ import CompletedGoalCard from "@/components/goals/CompletedGoalCard.astro";
 import Title from "@/components/shared/Title.astro";
 import TipsCarousel from "@/components/tips/TipsCarousel.astro";
 import Hero from "@/components/hero-section/Hero.astro";
+import CommentCard from "@/components/shared/comments/CommentCard.astro";
+import { getTierColor } from "@/lib/tier-colors";
 
 import { GetGoals } from "@/application/use-cases/goals/get";
 import { GetCompletedGoals } from "@/application/use-cases/goals/get-completed";
 import { D1GoalRepository } from "@/infrastructure/database/goal.repository";
+import { D1StatsRepository } from "@/infrastructure/database/stats.repository";
 
 const goalsRepository = new D1GoalRepository(Astro.locals.db);
 const [goals, completedGoals] = await Promise.all([
   new GetGoals(goalsRepository).execute(),
   new GetCompletedGoals(goalsRepository).execute(),
 ]);
+const comments = await new D1StatsRepository(Astro.locals.db).findRecentMessages(9);
 ---
 
 <Layout>
@@ -51,6 +55,41 @@ const [goals, completedGoals] = await Promise.all([
         </p>
       )}
     </section>
+    {comments.length > 0 && (
+      <section
+        id="muro"
+        class="mt-16 flex w-full flex-col items-center gap-4"
+        aria-labelledby="muro-heading"
+      >
+        <Title
+          as="h2"
+          id="muro-heading"
+          title="Muro de reconocimiento"
+          isGradient={true}
+          class="text-center"
+        />
+        <p class="max-w-2xl text-center text-sm text-amethyst-100/60">
+          Mensajes de quienes apoyan el canal. Toca cualquiera para leerlo completo.
+        </p>
+        <div
+          class="mt-2 grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        >
+          <CommentCard {comments} getTierColors={getTierColor} />
+        </div>
+        <a
+          href="/top-donor"
+          class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-white/15 px-4 text-sm font-semibold text-white/85 transition-colors hover:border-white/40 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300"
+        >
+          Ver el muro completo
+          <iconify-icon
+            width="15"
+            height="15"
+            icon="solar:arrow-right-linear"
+            aria-hidden="true"
+          ></iconify-icon>
+        </a>
+      </section>
+    )}
     <TipsCarousel />
 
     {completedGoals.length > 0 && (

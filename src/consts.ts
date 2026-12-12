@@ -9,8 +9,9 @@ export const MIN_TIP_PRICE_MXN = 10;
 export const MAX_TIP_PRICE_MXN = 19_980;
 export const MAX_TIP_ORDER_QUANTITY = 20;
 
-// Montos sugeridos definidos en pesos mexicanos.
-export const SUGGESTED_AMOUNTS = [40, 200, 400];
+// Montos sugeridos definidos en pesos mexicanos. Los tres primeros coinciden
+// con los umbrales de tier (10/50/100) de src/lib/tier-colors.ts.
+export const SUGGESTED_AMOUNTS = [10, 50, 100, 200];
 
 // Datos legales compartidos por /privacidad y /terminos.
 // Cambiar aqui si el correo de contacto o el domicilio cambian.

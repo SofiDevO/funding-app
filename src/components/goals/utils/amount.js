@@ -11,17 +11,44 @@ function grossUpFees(net) {
   return Math.ceil(((net + STRIPE_FEE_FIXED) / (1 - STRIPE_FEE_RATE)) * 100) / 100;
 }
 
+// Tier colors mirror src/lib/tier-colors.ts (REWARD_TIERS + getTierColor):
+// the card border and donate button repaint with the selected amount's tier.
+const TIER_STOPS = [
+  [500, "#ff6467"],
+  [100, "#ff8904"],
+  [50, "#ffb900"],
+  [10, "#00c950"],
+];
+
+function tierColorFor(amount) {
+  for (const [minAmount, color] of TIER_STOPS) {
+    if (amount >= minAmount) return color;
+  }
+  return "#ffffff";
+}
+
 function initAmountForms() {
   document.querySelectorAll("[data-donation-form]").forEach((form) => {
     if (form.dataset.amountInit) return;
     form.dataset.amountInit = "true";
 
-    const amountInput = form.querySelector("input[name='amount']");
+    const amountInput = form.querySelector("input[name='amount']:not([type='radio'])");
     const coverFeesCheckbox = form.querySelector("[data-cover-fees]");
     const feeSpan = form.querySelector("[data-fee]");
     const totalP = form.querySelector("[data-total]");
     const errorP = form.querySelector("[data-form-error]");
     const goalId = form.dataset.goalId ?? "";
+    const card = form.closest("[data-goal-card]");
+    const submitButton = form.querySelector("button[type='submit']");
+    const donateLabel = form.querySelector("[data-donate-label]");
+
+    function getNetAmount() {
+      // Detail page: free-amount text input. Home card: preset radios only.
+      if (amountInput) return parseFloat(amountInput.value ?? "0") || 0;
+
+      const checked = form.querySelector("input[type='radio'][name='amount']:checked");
+      return checked ? parseFloat(checked.value) || 0 : 0;
+    }
 
     function updateFeePreview() {
       if (errorP && !errorP.hidden) {
@@ -29,21 +56,25 @@ function initAmountForms() {
         errorP.textContent = "";
       }
 
-      const net = parseFloat(amountInput?.value ?? "0");
+      const net = getNetAmount();
       if (!net || net < MIN_DONATION_AMOUNT_MXN) {
         if (feeSpan) feeSpan.textContent = "";
         if (totalP) { totalP.textContent = ""; totalP.hidden = true; }
         return;
       }
 
+      // Repaint the card (home) with the selected amount's tier color.
+      (card ?? form).style.setProperty("--tier-color", tierColorFor(net));
+      if (donateLabel) donateLabel.textContent = `Donar ${formatCurrency(net)}`;
+
       if (coverFeesCheckbox?.checked) {
         const gross = grossUpFees(net);
         const fee = (gross - net).toFixed(2);
         if (feeSpan) feeSpan.textContent = ` (+${formatCurrency(Number(fee))} MXN)`;
-        if (totalP) { totalP.textContent = `Total cobrado: ${formatCurrency(gross)} MXN`; totalP.hidden = false; }
+        if (totalP) { totalP.textContent = `Total a pagar: ${formatCurrency(gross)} MXN (incluye la comisión)`; totalP.hidden = false; }
       } else {
         if (feeSpan) feeSpan.textContent = "";
-        if (totalP) { totalP.hidden = true; totalP.textContent = ""; }
+        if (totalP) { totalP.textContent = `Total a pagar: ${formatCurrency(net)} MXN`; totalP.hidden = false; }
       }
     }
 
@@ -66,7 +97,16 @@ function initAmountForms() {
       amountButtons.forEach((btn) => btn.setAttribute("aria-pressed", "false"));
       updateFeePreview();
     });
+
+    // Preset radios (home card): repaint tier color and totals on change.
+    form
+      .querySelectorAll("input[type='radio'][name='amount']")
+      .forEach((radio) => radio.addEventListener("change", updateFeePreview));
+
     coverFeesCheckbox?.addEventListener("change", updateFeePreview);
+
+    // Paint the initial tier color/total (home card preselects $50).
+    updateFeePreview();
 
 
 
@@ -76,15 +116,18 @@ function initAmountForms() {
 
       if (errorP) { errorP.hidden = true; errorP.textContent = ""; }
 
-      const net = parseFloat(amountInput?.value ?? "0");
+      const net = getNetAmount();
 
       if (!net || net < MIN_DONATION_AMOUNT_MXN) {
-        if (errorP) { errorP.textContent = "Ingresa un monto de al menos $10 MXN."; errorP.hidden = false; }
-        amountInput?.focus();
+        if (errorP) { errorP.textContent = "Elige un monto de al menos $10 MXN."; errorP.hidden = false; }
+        (amountInput ?? form.querySelector("input[type='radio'][name='amount']"))?.focus();
         return;
       }
 
       const coverFees = coverFeesCheckbox?.checked ?? false;
+
+      if (submitButton) submitButton.disabled = true;
+      if (donateLabel) donateLabel.textContent = "Redirigiendo a Stripe…";
 
       try {
         const res = await fetch("/api/donations/checkout", {
@@ -101,6 +144,8 @@ function initAmountForms() {
         const { url } = await res.json();
         window.location.href = url;
       } catch (err) {
+        if (submitButton) submitButton.disabled = false;
+        updateFeePreview();
         if (errorP) {
           errorP.textContent = err instanceof Error ? err.message : "Ocurrio un error. Intenta de nuevo.";
           errorP.hidden = false;

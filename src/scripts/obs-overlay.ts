@@ -5,6 +5,10 @@
  * caption, waits three seconds and then reads the donor message with Workers AI
  * speech. An alert stays queued in the Durable Object until acknowledged, so a
  * reload or a lost connection replays whatever was not confirmed.
+ *
+ * Donor cats live in the separate `/obs/pets` browser source, which shares
+ * this WebSocket but never acknowledges alerts (the ack marks the trigger
+ * as sent, and that belongs to this overlay only).
  */
 
 type AlertKind = "donation" | "tip";

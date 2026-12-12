@@ -1,0 +1,105 @@
+{
+  "name": "Cat Sprite Pack",
+  "version": "1.0.0",
+  "frame_size": {
+    "width": 64,
+    "height": 64
+  },
+  "format": "PNG RGBA",
+  "animations": {
+    "walk_right": {
+      "description": "Caminar hacia la derecha",
+      "spritesheet": "animations/walk_right/spritesheet.png",
+      "frames_directory": "animations/walk_right/frames/",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frame_count": 8,
+      "fps": 8,
+      "loop": true,
+      "playback": "loop"
+    },
+    "walk_left": {
+      "description": "Caminar hacia la izquierda",
+      "spritesheet": "animations/walk_left/spritesheet.png",
+      "frames_directory": "animations/walk_left/frames/",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frame_count": 8,
+      "fps": 8,
+      "loop": true,
+      "playback": "loop"
+    },
+    "idle": {
+      "description": "Espera sentada con parpadeo",
+      "spritesheet": "animations/idle/spritesheet.png",
+      "frames_directory": "animations/idle/frames/",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frame_count": 8,
+      "fps": 5,
+      "loop": true,
+      "playback": "loop"
+    },
+    "rest": {
+      "description": "Descanso con respiración sutil",
+      "spritesheet": "animations/rest/spritesheet.png",
+      "frames_directory": "animations/rest/frames/",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frame_count": 8,
+      "fps": 5,
+      "loop": true,
+      "playback": "loop"
+    },
+    "grooming": {
+      "description": "Acicalamiento y limpieza de la cara",
+      "spritesheet": "animations/grooming/spritesheet.png",
+      "frames_directory": "animations/grooming/frames/",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frame_count": 8,
+      "fps": 7,
+      "loop": false,
+      "playback": "once"
+    },
+    "jump": {
+      "description": "Preparación, salto y aterrizaje",
+      "spritesheet": "animations/jump/spritesheet.png",
+      "frames_directory": "animations/jump/frames/",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frame_count": 8,
+      "fps": 10,
+      "loop": false,
+      "playback": "once"
+    },
+    "somersault": {
+      "description": "Pirueta / voltereta",
+      "spritesheet": "animations/somersault/spritesheet.png",
+      "frames_directory": "animations/somersault/frames/",
+      "frame_width": 64,
+      "frame_height": 64,
+      "frame_count": 10,
+      "fps": 10,
+      "loop": false,
+      "playback": "once"
+    }
+  },
+  "optional_assets": {
+    "directory": "optional/",
+    "palette_variants": "optional/palette_variants/",
+    "pattern_variants": "optional/pattern_variants/",
+    "recolor_masks": "optional/palette_masks/",
+    "accessories": "optional/accessories/",
+    "eye_overlays": "optional/eye_variants/",
+    "note": "Optional variants and overlays are experimental templates; inspect placement and color masks before using them on every pose."
+  },
+  "technical_notes": [
+    "Every runtime frame is stored on a 64x64 transparent RGBA canvas.",
+    "Spritesheets are horizontal, with frames ordered left to right.",
+    "The left-walk sheet is a horizontally mirrored version of the right-walk cycle.",
+    "Rest breathing is a subtle procedural scale variation of the seated base pose.",
+    "Somersault was extracted from the visual reference sheet; inspect edge pixels and motion continuity before production.",
+    "Accessory and eye overlays are templates, not automatically aligned for every animation."
+  ]
+}

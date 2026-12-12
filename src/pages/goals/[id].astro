@@ -59,7 +59,7 @@ const gallery = goal?.gallery ?? [];
       <article class="flex flex-col gap-10">
         <header class="grid items-stretch gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <figure
-            class="relative m-0 min-h-64 overflow-hidden rounded-3xl border border-teal-300/20 bg-amethyst-950/40 shadow-2xl shadow-black/40 md:min-h-80"
+            class="relative m-0 min-h-64 overflow-hidden rounded-3xl border border-white/10 bg-black/40 shadow-2xl shadow-black/50 md:min-h-80"
             transition:name={`goal-image-${goal.id}`}
           >
             <img
@@ -121,14 +121,13 @@ const gallery = goal?.gallery ?? [];
             </div>
             <a
               href="#donar"
-              class="inline-flex w-fit items-center justify-center gap-2 rounded-xl bg-linear-to-r from-amethyst-700 via-amethyst-600 to-amethyst-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-amethyst-950/40 transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300 motion-reduce:transition-none"
+              class="inline-flex w-fit items-center justify-center gap-2 rounded-xl bg-[#ffb900] px-5 py-3 text-sm font-extrabold text-[#171321] shadow-lg shadow-black/40 transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
             >
               Apoyar esta meta
               <iconify-icon
                 width="16"
                 height="16"
                 icon="bi:heart-fill"
-                style="fill:#ff1e6c; color:#ff1e6c"
                 aria-hidden="true"
               />
             </a>
@@ -177,7 +176,7 @@ const gallery = goal?.gallery ?? [];
                 </h2>
                 {REWARD_TIERS.filter((tier) => rewards[tier.key].length > 0).map(
                   (tier) => (
-                    <div class="mt-5">
+                    <div class="mt-5" style={`--tier:${tier.color}`}>
                       <h3
                         class="flex items-center gap-2 text-sm font-bold"
                         style={`color:${tier.color}`}
@@ -285,10 +284,10 @@ const gallery = goal?.gallery ?? [];
     width: 1px;
     background: linear-gradient(
       180deg,
-      rgb(196 149 235 / 70%),
-      rgb(94 234 212 / 70%)
+      color-mix(in srgb, var(--tier) 70%, transparent),
+      color-mix(in srgb, var(--tier) 30%, transparent)
     );
-    box-shadow: 0 0 8px rgb(94 234 212 / 25%);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--tier) 25%, transparent);
   }
 
   .reward-item {
@@ -308,8 +307,8 @@ const gallery = goal?.gallery ?? [];
     height: 1px;
     background: linear-gradient(
       90deg,
-      rgb(94 234 212 / 80%),
-      rgb(94 234 212 / 20%)
+      color-mix(in srgb, var(--tier) 80%, transparent),
+      color-mix(in srgb, var(--tier) 20%, transparent)
     );
     transform: translateY(-50%);
   }
@@ -324,10 +323,10 @@ const gallery = goal?.gallery ?? [];
     width: 0.45rem;
     height: 0.45rem;
     border-radius: 9999px;
-    background: rgb(94 234 212);
+    background: var(--tier);
     box-shadow:
-      0 0 0 3px rgb(9 6 12),
-      0 0 10px rgb(94 234 212 / 45%);
+      0 0 0 3px #0b0910,
+      0 0 10px color-mix(in srgb, var(--tier) 45%, transparent);
     transform: translate(-50%, -50%);
   }
 </style>

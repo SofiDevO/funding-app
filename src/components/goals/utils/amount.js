@@ -61,6 +61,7 @@ function initAmountForms() {
       if (!net || net < MIN_DONATION_AMOUNT_MXN) {
         if (feeSpan) feeSpan.textContent = "";
         if (totalP) { totalP.textContent = ""; totalP.hidden = true; }
+        if (donateLabel) donateLabel.textContent = "Donar";
         return;
       }
 

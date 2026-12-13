@@ -15,15 +15,15 @@ interface Props {
 const { item, title, value, hint, icon, class: className } = Astro.props as Props;
 ---
 
-<BentoCard item={item} class={twMerge("justify-between gap-2", className)}>
+<BentoCard item={item} class={twMerge("justify-between gap-3", className)}>
   <div class="flex items-center justify-between gap-2">
-    <Title as="h3" title={title} isGradient class="text-sm text-left" />
+    <Title as="h3" title={title} isGradient class="text-lg text-left" />
     {
       icon && (
         <iconify-icon
           icon={icon}
-          width="18"
-          height="18"
+          width="24"
+          height="24"
           class="text-amethyst-300"
           aria-hidden="true"
         />
@@ -31,8 +31,8 @@ const { item, title, value, hint, icon, class: className } = Astro.props as Prop
     }
   </div>
 
-  <div class="flex flex-col gap-0.5">
-    <span class="text-2xl font-black leading-none text-teal-300">{value}</span>
-    {hint && <span class="text-[0.65rem] leading-tight text-amethyst-100/55">{hint}</span>}
+  <div class="flex flex-col gap-1.5">
+    <span class="text-4xl font-black leading-none text-teal-300">{value}</span>
+    {hint && <span class="text-sm leading-relaxed text-amethyst-100/70">{hint}</span>}
   </div>
 </BentoCard>

@@ -22,43 +22,43 @@ const statusMap = {
 
 <BentoCard item={item}>
   <header class="flex items-center justify-between gap-2">
-    <Title as="h3" title="Donaciones recientes" isGradient class="text-sm text-left" />
-    <span class="rounded-full border border-amethyst-400/20 bg-amethyst-500/10 px-2 py-0.5 text-[0.65rem] font-bold text-amethyst-100/70">
+    <Title as="h3" title="Donaciones recientes" isGradient class="text-lg text-left" />
+    <span class="rounded-full border border-amethyst-400/20 bg-amethyst-500/10 px-2.5 py-1 text-sm font-bold text-amethyst-100/80">
       {donations.length}
     </span>
   </header>
 
   {
     donations.length > 0 ? (
-      <ul class="donation-list flex min-h-0 flex-1 flex-col gap-1" aria-label="Últimas donaciones">
+      <ul class="donation-list flex max-h-[26rem] flex-col gap-1" aria-label="Últimas donaciones">
         {donations.map((donation) => {
           const status = statusMap[donation.status];
           return (
-            <li class="flex items-center gap-2.5 rounded-lg px-1.5 py-1 transition-colors hover:bg-amethyst-500/10">
+            <li class="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-amethyst-500/10">
               <ContributorAvatar
                 src={donation.profilePicture}
                 name={donation.userName}
-                size="sm"
+                size="md"
               />
-              <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                <div class="flex min-w-0 items-center gap-1.5">
-                  <span class="truncate text-xs font-bold text-amethyst-50">
-                    {donation.userName}
-                  </span>
+              <div class="flex min-w-0 flex-1 flex-col gap-1">
+                <span class="min-w-0 truncate text-base font-bold text-amethyst-50">
+                  {donation.userName}
+                </span>
+                <div class="flex min-w-0 items-center gap-2">
+                  <a
+                    href={`/admin/goals/id/${donation.goalId}`}
+                    class="min-w-0 flex-1 truncate text-sm text-amethyst-100/70 hover:text-amethyst-200"
+                  >
+                    {donation.goalTitle}
+                  </a>
                   <StatusPill label={status.label} tone={status.tone} />
                 </div>
-                <a
-                  href={`/admin/goals/id/${donation.goalId}`}
-                  class="truncate text-[0.65rem] text-amethyst-100/45 hover:text-amethyst-200"
-                >
-                  {donation.goalTitle}
-                </a>
               </div>
-              <div class="flex shrink-0 flex-col items-end">
-                <span class="text-xs font-bold text-teal-300">
+              <div class="flex shrink-0 flex-col items-end gap-0.5">
+                <span class="text-base font-bold text-teal-300">
                   {formatCurrency(donation.amount)}
                 </span>
-                <span class="text-[0.6rem] text-amethyst-100/40">
+                <span class="text-sm text-amethyst-100/60">
                   {formatDate(donation.createdAt)}
                 </span>
               </div>
@@ -67,7 +67,7 @@ const statusMap = {
         })}
       </ul>
     ) : (
-      <p class="flex flex-1 items-center text-xs text-amethyst-100/50">
+      <p class="flex flex-1 items-center text-base text-amethyst-100/70">
         Todavía no hay donaciones registradas.
       </p>
     )

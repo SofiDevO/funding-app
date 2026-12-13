@@ -27,10 +27,10 @@ const statusMap = {
 
 <BentoCard item={item}>
   <header class="flex items-center justify-between gap-2">
-    <Title as="h3" title="Progreso de metas" isGradient class="text-sm text-left" />
+    <Title as="h3" title="Progreso de metas" isGradient class="text-lg text-left" />
     <a
       href="/admin/goals"
-      class="text-[0.65rem] font-semibold text-amethyst-200/70 hover:text-amethyst-100"
+      class="text-sm font-semibold text-amethyst-200/80 hover:text-amethyst-100"
     >
       Ver todas
     </a>
@@ -38,7 +38,7 @@ const statusMap = {
 
   {
     goals.length > 0 ? (
-      <ul class="goal-list flex min-h-0 flex-1 flex-col gap-2.5" aria-label="Progreso de metas">
+      <ul class="goal-list flex max-h-[26rem] flex-col gap-5" aria-label="Progreso de metas">
         {goals.map((goal) => {
           const percentage = calculatePercentage(
             goal.currentAmount,
@@ -48,31 +48,31 @@ const statusMap = {
           const percentageLabel = formatPercentage(percentage);
           const status = statusMap[goal.status];
           return (
-            <li class="flex flex-col gap-1.5">
-              <div class="flex min-w-0 items-center gap-2">
+            <li class="flex flex-col gap-2">
+              <div class="flex min-w-0 items-center gap-3">
                 <img
                   src={goal.imageUrl}
                   alt=""
-                  width="28"
-                  height="28"
+                  width="40"
+                  height="40"
                   loading="lazy"
                   decoding="async"
-                  class="h-7 w-7 shrink-0 rounded-md border border-amethyst-400/20 object-cover"
+                  class="h-10 w-10 shrink-0 rounded-lg border border-amethyst-400/20 object-cover"
                 />
                 <a
                   href={`/admin/goals/id/${goal.id}`}
-                  class="min-w-0 flex-1 truncate text-xs font-bold text-amethyst-50 hover:text-amethyst-200"
+                  class="min-w-0 flex-1 truncate text-base font-bold text-amethyst-50 hover:text-amethyst-200"
                 >
                   {goal.title}
                 </a>
                 <StatusPill label={status.label} tone={status.tone} />
-                <span class="w-9 shrink-0 text-right text-xs font-black text-teal-300">
+                <span class="w-14 shrink-0 text-right text-base font-black text-teal-300">
                   {percentageLabel}
                 </span>
               </div>
 
               <div
-                class="h-1.5 w-full overflow-hidden rounded-full bg-amethyst-950/80"
+                class="h-2.5 w-full overflow-hidden rounded-full bg-amethyst-950/80"
                 role="progressbar"
                 aria-label={`Progreso de ${goal.title}`}
                 aria-valuemin="0"
@@ -86,7 +86,7 @@ const statusMap = {
                 />
               </div>
 
-              <div class="flex items-center justify-between gap-2 text-[0.6rem] text-amethyst-100/45">
+              <div class="flex items-center justify-between gap-2 text-sm text-amethyst-100/70">
                 <span>
                   {formatCurrency(goal.currentAmount)} de {formatCurrency(goal.targetAmount)}
                 </span>
@@ -97,7 +97,7 @@ const statusMap = {
         })}
       </ul>
     ) : (
-      <p class="flex flex-1 items-center text-xs text-amethyst-100/50">
+      <p class="flex flex-1 items-center text-base text-amethyst-100/70">
         Todavía no hay metas creadas.
       </p>
     )

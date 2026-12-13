@@ -38,7 +38,7 @@ export interface PetLayerOptions {
   baseUrl: string;
   /** Maximum simultaneous cats; the oldest walks out when full. Default 12. */
   maxCats?: number;
-  /** Sprite render scale over the 64px frame. Default 3 (192px cats). */
+  /** Sprite render scale over the 64px frame. Default 4 (256px cats). */
   scale?: number;
 }
 
@@ -122,7 +122,7 @@ export function mountPetLayer(
 ): PetLayerHandle {
   const baseUrl = options.baseUrl.replace(/\/+$/, "");
   const maxCats = options.maxCats ?? 12;
-  const scale = options.scale ?? 3;
+  const scale = options.scale ?? 4;
   const spriteSize = FRAME_SIZE * scale;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -415,6 +415,7 @@ export function mountPetLayer(
 
   /** Enters a behavior mode and schedules when it should be reconsidered. */
   function applyMode(pet: Pet, mode: PetMode): void {
+    const previousMode = pet.mode;
     pet.mode = mode;
     const now = performance.now();
 
@@ -440,6 +441,16 @@ export function mountPetLayer(
         pet.modeEndsAt = Number.POSITIVE_INFINITY;
         break;
       }
+      case "celebrate": {
+        // Ambient trick (jump/somersault picked at random from idle behavior,
+        // not only on donations): one-shot, then back to the previous mode.
+        pet.resumeMode = previousMode === "celebrate" ? "idle" : previousMode;
+        pet.mode = "celebrate";
+        const anim = CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)] ?? "jump";
+        setAnimation(pet, anim, "celebrate");
+        pet.modeEndsAt = Number.POSITIVE_INFINITY;
+        break;
+      }
       default:
         break;
     }
@@ -452,12 +463,16 @@ export function mountPetLayer(
       performance.now() + (entering ? 6000 + Math.random() * 4000 : 4000 + Math.random() * 5000);
   }
 
-  /** Weighted pick of the next behavior after walk/idle/rest expires. */
+  /**
+   * Weighted pick of the next behavior after walk/idle/rest expires. Cats
+   * should not just walk: resting, grooming and ambient tricks (jump /
+   * somersault) are regular parts of the repertoire, not rare events.
+   */
   function nextMode(pet: Pet): PetMode {
     const roll = Math.random();
-    if (roll < 0.15) return "grooming";
-    if (roll < 0.27 && pet.mode !== "rest") return "rest";
-    if (roll < 0.6) return pet.mode === "walk" ? "idle" : "walk";
+    if (roll < 0.18) return "grooming";
+    if (roll < 0.36) return "celebrate";
+    if (roll < 0.5 && pet.mode !== "rest") return "rest";
     return pet.mode === "walk" ? "idle" : "walk";
   }
 

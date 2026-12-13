@@ -30,7 +30,7 @@ const statusMap = {
 
   {
     donations.length > 0 ? (
-      <ul class="donation-list flex max-h-[26rem] flex-col gap-1" aria-label="Últimas donaciones">
+      <ul class="donation-list flex min-h-0 flex-1 flex-col gap-1" aria-label="Últimas donaciones">
         {donations.map((donation) => {
           const status = statusMap[donation.status];
           return (

@@ -21,7 +21,7 @@ const { item, messages } = Astro.props as Props;
 
   {
     messages.length > 0 ? (
-      <ul class="message-list flex max-h-[26rem] flex-col gap-4" aria-label="Últimos mensajes">
+      <ul class="message-list flex min-h-0 flex-1 flex-col gap-4" aria-label="Últimos mensajes">
         {messages.map((entry) => (
           <li class="flex min-w-0 gap-3">
             <ContributorAvatar

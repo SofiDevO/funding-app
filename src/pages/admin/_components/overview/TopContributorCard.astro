@@ -13,7 +13,7 @@ interface Props {
 const { item, contributor } = Astro.props as Props;
 ---
 
-<BentoCard item={item} class="justify-between gap-3">
+<BentoCard item={item} class="justify-center gap-5">
   <div class="flex items-center justify-between gap-2">
     <Title as="h3" title="Top contributor" isGradient class="text-lg text-left" />
     <span class="text-sm font-semibold text-amethyst-100/60">bruto</span>
@@ -21,21 +21,21 @@ const { item, contributor } = Astro.props as Props;
 
   {
     contributor ? (
-      <div class="flex min-w-0 items-center gap-3">
+      <div class="flex min-w-0 items-center gap-4">
         <ContributorAvatar
           src={contributor.profilePicture}
           name={contributor.userName}
           size="md"
         />
-        <div class="flex min-w-0 flex-col gap-0.5">
-          <span class="truncate text-lg font-bold text-amethyst-50">
+        <div class="flex min-w-0 flex-col gap-1">
+          <span class="truncate text-xl font-bold text-amethyst-50">
             {contributor.userName}
           </span>
-          <span class="truncate text-base font-bold text-teal-300">
+          <span class="text-3xl font-black leading-none text-teal-300">
             {formatCurrency(contributor.total)}
-            <span class="font-medium text-amethyst-100/70">
-              · {contributor.donationCount} don.
-            </span>
+          </span>
+          <span class="text-sm text-amethyst-100/70">
+            {contributor.donationCount} {contributor.donationCount === 1 ? "donación" : "donaciones"} completadas
           </span>
         </div>
       </div>

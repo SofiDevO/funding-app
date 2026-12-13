@@ -10,7 +10,9 @@ const { item, class: className, ...rest } = Astro.props as Props;
 
 <article
   class={twMerge(
-    `item item-${item} flex w-full flex-col gap-4 overflow-hidden px-6 py-5`,
+    /* @container lets cards adapt to their own cell width (not the viewport),
+       which is what a bento cell actually varies with. */
+    `item item-${item} @container flex h-full w-full flex-col gap-4 overflow-hidden px-6 py-5`,
     className,
   )}
   {...rest}

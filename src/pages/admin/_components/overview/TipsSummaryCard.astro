@@ -30,17 +30,17 @@ const isEmpty = tips.activeTips === 0 && tips.totalOrders === 0;
         Aún no hay tips configurados.
       </p>
     ) : (
-      <div class="grid min-h-0 flex-1 grid-cols-1 gap-3 min-[1101px]:grid-cols-3">
-        <div class="flex flex-col justify-center gap-1.5 rounded-xl border border-amethyst-400/15 bg-amethyst-500/5 px-4 py-3">
-          <span class="text-3xl font-black leading-none text-teal-300">{tips.activeTips}</span>
+      <div class="grid min-h-0 flex-1 grid-cols-3 gap-3">
+        <div class="flex flex-col justify-center gap-1.5 rounded-xl border border-amethyst-400/15 bg-amethyst-500/5 px-3 py-3 @3xl:px-4">
+          <span class="text-2xl font-black leading-none text-teal-300 @3xl:text-3xl">{tips.activeTips}</span>
           <span class="text-sm text-amethyst-100/70">Tips activos</span>
         </div>
-        <div class="flex flex-col justify-center gap-1.5 rounded-xl border border-amethyst-400/15 bg-amethyst-500/5 px-4 py-3">
-          <span class="text-3xl font-black leading-none text-teal-300">{tips.totalOrders}</span>
+        <div class="flex flex-col justify-center gap-1.5 rounded-xl border border-amethyst-400/15 bg-amethyst-500/5 px-3 py-3 @3xl:px-4">
+          <span class="text-2xl font-black leading-none text-teal-300 @3xl:text-3xl">{tips.totalOrders}</span>
           <span class="text-sm text-amethyst-100/70">Pedidos</span>
         </div>
-        <div class="flex flex-col justify-center gap-1.5 rounded-xl border border-amethyst-400/15 bg-amethyst-500/5 px-4 py-3">
-          <span class="text-3xl font-black leading-none text-teal-300">{formatCurrency(tips.revenue)}</span>
+        <div class="flex flex-col justify-center gap-1.5 rounded-xl border border-amethyst-400/15 bg-amethyst-500/5 px-3 py-3 @3xl:px-4">
+          <span class="text-xl font-black leading-none text-teal-300 @3xl:text-3xl">{formatCurrency(tips.revenue)}</span>
           <span class="text-sm text-amethyst-100/70">Recaudado</span>
         </div>
       </div>

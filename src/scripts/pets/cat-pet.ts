@@ -454,6 +454,17 @@ export function mountPetLayer(
     pruneExpired();
 
     for (const pet of [...pets.values()]) {
+      // Behavior expiry runs BEFORE movement: chaining it as an else-if of
+      // the walk branch made walk-mode cats unreachable for transitions, so
+      // they paced edge to edge forever and never rested/groomed/tricked.
+      if (
+        !reducedMotion &&
+        (pet.mode === "idle" || pet.mode === "rest" || pet.mode === "walk") &&
+        now >= pet.modeEndsAt
+      ) {
+        applyMode(pet, nextMode(pet));
+      }
+
       if (!reducedMotion && (pet.mode === "walk" || pet.mode === "leaving")) {
         pet.x += pet.dir * pet.speed * dt;
 
@@ -473,12 +484,6 @@ export function mountPetLayer(
             setAnimation(pet, "walk_right", "walk");
           }
         }
-      } else if (
-        (pet.mode === "idle" || pet.mode === "rest" || pet.mode === "walk") &&
-        now >= pet.modeEndsAt &&
-        !reducedMotion
-      ) {
-        applyMode(pet, nextMode(pet));
       }
 
       place(pet);

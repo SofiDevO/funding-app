@@ -21,6 +21,14 @@ Source material lives in scripts/cat-assets/ (palettes.json + recolor_masks/)
 and the base sheets in public/pets/cat/animations/. Rebuild any time with:
 
     python3 scripts/build-cat-variants.py
+
+Note on the base sheets: as shipped in the zip, the generator had inverted
+the outline (#181622) and white (#F7F2EF) palette entries, so the cat came
+out near-black with a white outline instead of the approved gray-and-white
+design in source_reference.png. The sheets committed under
+public/pets/cat/animations/ have those two colors swapped back (a pure
+two-color exchange, verified pixel by pixel); re-extracting from the raw zip
+requires reapplying that swap before baking.
 """
 
 import glob

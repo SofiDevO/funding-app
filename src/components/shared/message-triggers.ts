@@ -1,8 +1,8 @@
 // Client actions for /dashboard/messages.
 // Each available trigger can save a draft, publish to the wall, or queue for
-// the stream. In production the stream action requires the channel to be
-// live; on localhost it stays available for testing because the Durable
-// Object queue holds the alert until the overlay connects.
+// the stream. Sending to the stream is always available: the Durable Object
+// queue holds the alert until the overlay connects, so a saved message can
+// be sent while offline and will play on the next stream.
 
 type LiveState = "live" | "offline" | "unknown";
 
@@ -46,31 +46,22 @@ function initCard(card: Element, liveState: LiveState) {
 
   const id = card instanceof HTMLElement ? card.dataset.triggerId : undefined;
   const textarea = card.querySelector<HTMLTextAreaElement>("[data-trigger-message]");
-  const streamButton = card.querySelector<HTMLButtonElement>('[data-action="stream"]');
   const liveNote = card.querySelector<HTMLElement>("[data-live-note]");
-  const isLocal =
-    window.location.hostname === "localhost" ||
-    window.location.hostname === "127.0.0.1";
   if (!id || !textarea) return;
 
+  // The live state only changes the explanatory note, never the actions:
+  // sending to the stream queues in the Durable Object and plays when the
+  // overlay connects, live or not.
   if (liveNote) {
     liveNote.hidden = false;
     if (liveState === "live") {
       liveNote.textContent = "El canal está en vivo: puedes enviar tu mensaje al stream.";
       liveNote.classList.add("is-live");
     } else if (liveState === "offline") {
-      liveNote.textContent = isLocal
-        ? "El canal está offline: tu mensaje quedará en cola y sonará cuando el overlay se conecte."
-        : "El canal está offline: si publicas ahora solo aparecerá en el muro. Puedes guardarlo para después.";
+      liveNote.textContent = "El canal está offline: tu mensaje quedará en cola y sonará cuando el overlay se conecte.";
     } else {
-      liveNote.textContent = isLocal
-        ? "No pudimos verificar el estado del stream: tu mensaje quedará en cola y sonará cuando el overlay se conecte."
-        : "No pudimos verificar el estado del stream. Puedes publicar en el muro o guardar el mensaje.";
+      liveNote.textContent = "No pudimos verificar el estado del stream: tu mensaje quedará en cola y sonará cuando el overlay se conecte.";
     }
-  }
-
-  if (streamButton && liveState !== "live" && !isLocal) {
-    streamButton.hidden = true;
   }
 
   card.querySelectorAll<HTMLButtonElement>("[data-action]").forEach((button) => {

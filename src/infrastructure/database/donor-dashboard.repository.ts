@@ -93,16 +93,21 @@ export class D1DonorDashboardRepository implements DonorDashboardRepository {
     }));
   }
 
-  async findRecentSnackPurchases(email: string, limit: number): Promise<DonorSnackPurchase[]> {
+  async findRecentSnackPurchases(
+    donorId: string,
+    email: string,
+    limit: number,
+  ): Promise<DonorSnackPurchase[]> {
     const rows = await executeQuery<SnackPurchaseRow>(
       this.db,
       `SELECT o.id, t.product_name, t.product_image, o.quantity, o.total, o.status, o.created_at
        FROM tip_orders o
        JOIN tips t ON t.id = o.tip_id
-       WHERE LOWER(TRIM(o.user_email)) = LOWER(TRIM(?))
+       WHERE o.donor_id = ?
+          OR (o.donor_id IS NULL AND LOWER(TRIM(o.user_email)) = LOWER(TRIM(?)))
        ORDER BY o.created_at DESC, o.id DESC
        LIMIT ?`,
-      [email, limit],
+      [donorId, email, limit],
     );
 
     return rows.map((row) => ({
@@ -133,13 +138,13 @@ export class D1DonorDashboardRepository implements DonorDashboardRepository {
 
          SELECT o.id, 'tip' AS type, o.total AS amount, o.message, o.created_at
          FROM tip_orders o
-         WHERE LOWER(TRIM(o.user_email)) = LOWER(TRIM(?))
+         WHERE (o.donor_id = ? OR (o.donor_id IS NULL AND LOWER(TRIM(o.user_email)) = LOWER(TRIM(?))))
            AND o.status = 'completed'
            AND o.message IS NOT NULL AND TRIM(o.message) != ''
        )
        ORDER BY created_at DESC, id DESC
        LIMIT ?`,
-      [donorId, email, limit],
+      [donorId, donorId, email, limit],
     );
 
     return rows.map((row) => ({

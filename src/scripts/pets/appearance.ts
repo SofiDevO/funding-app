@@ -40,7 +40,19 @@ interface AnimationDef {
   loop: boolean;
   /** Frames per sheet; base and baked variants share the same count. */
   frames: number;
+  /**
+   * Average content bottom (last opaque row, from frame top) measured on the
+   * shipped sheets. Frames are not bottom-aligned in the pack (idle content
+   * ends at row 61, walking feet at 54, lying rest at 48), so without
+   * compensation the cat floats or sinks every time the animation changes.
+   */
+  anchorBottom: number;
+  /** Average content top (first opaque row); used to park the name label. */
+  contentTop: number;
 }
+
+/** Ground line every animation's content bottom is shifted to (frames). */
+export const ANCHOR_BOTTOM_FRAMES = 61;
 
 /** Frame size is fixed by the pack: every frame is 64x64 RGBA. */
 export const FRAME_SIZE = 64;
@@ -52,13 +64,13 @@ export const FRAME_SIZE = 64;
  * frames, so base and variant counts always match.
  */
 export const ANIMATIONS: Record<CatAnimationId, AnimationDef> = {
-  walk_right: { fps: 8, loop: true, frames: 7 },
-  walk_left: { fps: 8, loop: true, frames: 7 },
-  idle: { fps: 5, loop: true, frames: 7 },
-  rest: { fps: 5, loop: true, frames: 7 },
-  grooming: { fps: 7, loop: false, frames: 7 },
-  jump: { fps: 10, loop: false, frames: 7 },
-  somersault: { fps: 10, loop: false, frames: 10 },
+  walk_right: { fps: 8, loop: true, frames: 7, anchorBottom: 54, contentTop: 9 },
+  walk_left: { fps: 8, loop: true, frames: 7, anchorBottom: 54, contentTop: 9 },
+  idle: { fps: 5, loop: true, frames: 7, anchorBottom: 61, contentTop: 3 },
+  rest: { fps: 5, loop: true, frames: 7, anchorBottom: 48, contentTop: 15 },
+  grooming: { fps: 7, loop: false, frames: 7, anchorBottom: 60, contentTop: 3 },
+  jump: { fps: 10, loop: false, frames: 7, anchorBottom: 53, contentTop: 11 },
+  somersault: { fps: 10, loop: false, frames: 10, anchorBottom: 57, contentTop: 7 },
 };
 
 /**

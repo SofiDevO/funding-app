@@ -20,6 +20,7 @@
  */
 
 import {
+  ANCHOR_BOTTOM_FRAMES,
   ANIMATIONS,
   FRAME_SIZE,
   PALETTE_IDS,
@@ -65,6 +66,7 @@ interface Pet {
   appearance: CatAppearance;
   root: HTMLElement;
   sprite: HTMLElement;
+  nameEl: HTMLElement;
   x: number;
   dir: 1 | -1;
   speed: number;
@@ -231,6 +233,7 @@ export function mountPetLayer(
       appearance,
       root,
       sprite,
+      nameEl: name,
       // Entry: just off-screen on the side it walks in from, with jitter so
       // simultaneous spawns do not stack on the exact same spot. Restored
       // residents start already inside the stage.
@@ -344,6 +347,14 @@ export function mountPetLayer(
     pet.sprite.style.backgroundImage = `url("${sheetUrl(baseUrl, pet.appearance, animation)}")`;
     pet.sprite.style.backgroundSize = `${frames * spriteSize}px ${spriteSize}px`;
     pet.sprite.style.backgroundPosition = "0px 0px";
+    // Ground the content: pack frames are not bottom-aligned (see
+    // ANIMATIONS.anchorBottom), so shift this sheet until its average
+    // content bottom lands on the shared ground line. The name label rides
+    // just above this animation's content top, shifted or not.
+    const anchorShiftPx = (ANCHOR_BOTTOM_FRAMES - def.anchorBottom) * scale;
+    pet.sprite.style.transform = anchorShiftPx !== 0 ? `translateY(${anchorShiftPx}px)` : "";
+    const contentTopPx = def.contentTop * scale + anchorShiftPx;
+    pet.nameEl.style.bottom = `${spriteSize - contentTopPx + 8}px`;
 
     pet.spriteAnim?.cancel();
     pet.spriteAnim = null;

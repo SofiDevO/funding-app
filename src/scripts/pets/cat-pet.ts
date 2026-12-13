@@ -382,14 +382,15 @@ export function mountPetLayer(
     }
   }
 
-  /** One-shot (grooming/celebrate) ended: resume prior behavior or idle/walk. */
+  /** One-shot (grooming/celebrate) ended: resume prior behavior or walk/rest. */
   function finishOneShot(pet: Pet, followMode: PetMode): void {
     if (followMode === "celebrate") {
-      const resume = pet.resumeMode === "celebrate" ? "idle" : pet.resumeMode;
+      const resume =
+        pet.resumeMode === "celebrate" || pet.resumeMode === "idle" ? "walk" : pet.resumeMode;
       applyMode(pet, resume);
       return;
     }
-    applyMode(pet, Math.random() < 0.5 ? "walk" : "idle");
+    applyMode(pet, Math.random() < 0.7 ? "walk" : "rest");
   }
 
   /** Enters a behavior mode and schedules when it should be reconsidered. */
@@ -421,9 +422,9 @@ export function mountPetLayer(
         break;
       }
       case "celebrate": {
-        // Ambient trick (jump/somersault picked at random from idle behavior,
-        // not only on donations): one-shot, then back to the previous mode.
-        pet.resumeMode = previousMode === "celebrate" ? "idle" : previousMode;
+        // Ambient trick (jump/somersault picked at random, not only on
+        // donations): one-shot, then back to the previous mode.
+        pet.resumeMode = previousMode === "celebrate" ? "walk" : previousMode;
         pet.mode = "celebrate";
         const anim = CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)] ?? "jump";
         setAnimation(pet, anim, "celebrate");
@@ -443,16 +444,17 @@ export function mountPetLayer(
   }
 
   /**
-   * Weighted pick of the next behavior after walk/idle/rest expires. Cats
-   * should not just walk: resting, grooming and ambient tricks (jump /
-   * somersault) are regular parts of the repertoire, not rare events.
+   * Weighted pick of the next behavior after walk/rest expires. The seated
+   * idle state is deliberately NOT in the repertoire: cats are always doing
+   * something (walking, resting lying down, grooming or tricking). Idle
+   * remains only as the static first frame for reduced-motion pets.
    */
   function nextMode(pet: Pet): PetMode {
     const roll = Math.random();
     if (roll < 0.18) return "grooming";
     if (roll < 0.36) return "celebrate";
-    if (roll < 0.5 && pet.mode !== "rest") return "rest";
-    return pet.mode === "walk" ? "idle" : "walk";
+    if (roll < 0.52 && pet.mode !== "rest") return "rest";
+    return "walk";
   }
 
   function tick(now: number): void {

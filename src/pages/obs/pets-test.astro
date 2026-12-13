@@ -1,0 +1,31 @@
+---
+// TEMPORARY behavior harness. Delete after verifying.
+export const prerender = false;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #181222; }
+    </style>
+  </head>
+  <body>
+    <div id="pets-root" data-pets-url="/pets/cat" style="position:absolute;inset:0;overflow:hidden;width:1920px;height:1080px"></div>
+    <script>
+      import { mountPetLayer } from "@/scripts/pets/cat-pet";
+      const layer = document.getElementById("pets-root");
+      const w = window as unknown as { __states: string[] };
+      w.__states = [];
+      if (layer) {
+        const pets = mountPetLayer(layer, { baseUrl: "/pets/cat" });
+        pets.spawnForAlert({ donorName: "sofidev" });
+        setInterval(() => {
+          const sprite = document.querySelector<HTMLElement>(".pet-sprite");
+          const entry = sprite?.style.backgroundImage.split("/").pop()?.replace('")', "") ?? "";
+          if (w.__states[w.__states.length - 1] !== entry) w.__states.push(entry);
+        }, 600);
+      }
+    </script>
+  </body>
+</html>

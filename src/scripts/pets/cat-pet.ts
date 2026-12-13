@@ -2,7 +2,7 @@
  * Pet layer for the OBS overlay: one animated pixel cat per donor.
  *
  * Cats are DOM elements over a spritesheet (see `appearance.ts` for how a
- * donor maps to a coat/accessory/eyes). A single `requestAnimationFrame`
+ * donor maps to a coat palette). A single `requestAnimationFrame`
  * loop drives every cat's tiny state machine: walk in from an edge, wander
  * (walk / idle / rest, occasional grooming), celebrate a repeat donation
  * with a jump or a somersault, and walk out when evicted by the cat cap.
@@ -22,10 +22,9 @@
 import {
   ANIMATIONS,
   FRAME_SIZE,
-  accessoryUrl,
+  PALETTE_IDS,
   appearanceForDonor,
   donorKey,
-  eyesUrl,
   framesFor,
   hashDonorName,
   sheetUrl,
@@ -57,10 +56,7 @@ interface PetAlert {
 type PetMode = "walk" | "idle" | "rest" | "grooming" | "celebrate" | "leaving";
 
 interface StoredIdentity {
-  coatKind: "palette" | "pattern";
   coatId: string;
-  accessory: string | null;
-  eyes: string;
 }
 
 interface Pet {
@@ -69,8 +65,6 @@ interface Pet {
   appearance: CatAppearance;
   root: HTMLElement;
   sprite: HTMLElement;
-  accessoryImg: HTMLImageElement | null;
-  eyesImg: HTMLImageElement;
   x: number;
   dir: 1 | -1;
   speed: number;
@@ -231,32 +225,12 @@ export function mountPetLayer(
     sprite.style.imageRendering = "pixelated";
     root.appendChild(sprite);
 
-    const accUrl = accessoryUrl(baseUrl, appearance);
-    let accessoryImg: HTMLImageElement | null = null;
-    if (accUrl) {
-      accessoryImg = document.createElement("img");
-      accessoryImg.className = "pet-overlay";
-      styleOverlay(accessoryImg);
-      accessoryImg.alt = "";
-      accessoryImg.src = accUrl;
-      root.appendChild(accessoryImg);
-    }
-
-    const eyesImg = document.createElement("img");
-    eyesImg.className = "pet-overlay";
-    styleOverlay(eyesImg);
-    eyesImg.alt = "";
-    eyesImg.src = eyesUrl(baseUrl, appearance);
-    root.appendChild(eyesImg);
-
     return {
       key,
       displayName,
       appearance,
       root,
       sprite,
-      accessoryImg,
-      eyesImg,
       // Entry: just off-screen on the side it walks in from, with jitter so
       // simultaneous spawns do not stack on the exact same spot. Restored
       // residents start already inside the stage.
@@ -365,7 +339,7 @@ export function mountPetLayer(
     pet.animToken += 1;
     const token = pet.animToken;
     const def = ANIMATIONS[animation];
-    const frames = framesFor(pet.appearance, animation);
+    const frames = framesFor(animation);
 
     pet.sprite.style.backgroundImage = `url("${sheetUrl(baseUrl, pet.appearance, animation)}")`;
     pet.sprite.style.backgroundSize = `${frames * spriteSize}px ${spriteSize}px`;
@@ -373,12 +347,6 @@ export function mountPetLayer(
 
     pet.spriteAnim?.cancel();
     pet.spriteAnim = null;
-
-    // Accessory/eye overlays are aligned to the seated idle pose only
-    // (pack README warns they are not registered for every animation).
-    const showOverlays = animation === "idle";
-    if (pet.accessoryImg) pet.accessoryImg.style.display = showOverlays ? "" : "none";
-    pet.eyesImg.style.display = showOverlays ? "" : "none";
 
     if (reducedMotion) return;
 
@@ -590,16 +558,6 @@ function loadRoster(): RosterEntry[] {
   }
 }
 
-/** Inline-critical styles for the accessory/eye overlay images (see createPet). */
-function styleOverlay(img: HTMLImageElement): void {
-  img.style.position = "absolute";
-  img.style.inset = "0";
-  img.style.width = "100%";
-  img.style.height = "100%";
-  img.style.imageRendering = "pixelated";
-  img.style.pointerEvents = "none";
-}
-
 /** Loads the persisted identity map; any storage failure means "no cache". */
 function loadIdentities(): Record<string, StoredIdentity> {
   try {
@@ -614,24 +572,20 @@ function loadIdentities(): Record<string, StoredIdentity> {
 
 function loadIdentity(key: string): CatAppearance | null {
   const stored = loadIdentities()[key];
-  if (!stored) return null;
-  return {
-    coat: { kind: stored.coatKind, id: stored.coatId },
-    accessory: stored.accessory,
-    eyes: stored.eyes,
-  };
+  // Identities saved under the previous pack may name retired palettes or
+  // patterns; only coats that still exist in the catalog are honored, the
+  // rest fall back to the deterministic pick for this donor.
+  if (!stored || !(PALETTE_IDS as readonly string[]).includes(stored.coatId)) {
+    return null;
+  }
+  return { coat: { id: stored.coatId } };
 }
 
 /** Persists one donor's identity so the same cat returns on every stream. */
 function saveIdentity(key: string, appearance: CatAppearance): void {
   try {
     const identities = loadIdentities();
-    identities[key] = {
-      coatKind: appearance.coat.kind,
-      coatId: appearance.coat.id,
-      accessory: appearance.accessory,
-      eyes: appearance.eyes,
-    };
+    identities[key] = { coatId: appearance.coat.id };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(identities));
   } catch {
     // Storage can be unavailable (private mode, quota); the deterministic

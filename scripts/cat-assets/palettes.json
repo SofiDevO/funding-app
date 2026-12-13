@@ -1,0 +1,47 @@
+{
+  "classic": {
+    "primary": "#89849D",
+    "secondary": "#5B586F",
+    "white": "#F7F2EF"
+  },
+  "black_white": {
+    "primary": "#55515C",
+    "secondary": "#292633",
+    "white": "#F7F2EF"
+  },
+  "orange_white": {
+    "primary": "#E89A35",
+    "secondary": "#B96327",
+    "white": "#FFF4E8"
+  },
+  "ginger": {
+    "primary": "#D9782D",
+    "secondary": "#91431F",
+    "white": "#FFF0DF"
+  },
+  "cream": {
+    "primary": "#E8D2A8",
+    "secondary": "#B99B6C",
+    "white": "#FFF6E7"
+  },
+  "chocolate": {
+    "primary": "#986447",
+    "secondary": "#583A30",
+    "white": "#F5EBDD"
+  },
+  "lavender": {
+    "primary": "#B7A0D8",
+    "secondary": "#79658F",
+    "white": "#F7F1FA"
+  },
+  "blue_gray": {
+    "primary": "#8FA7BD",
+    "secondary": "#596F89",
+    "white": "#F2F6FA"
+  },
+  "pink": {
+    "primary": "#E8A8BE",
+    "secondary": "#A96E89",
+    "white": "#FFF2F6"
+  }
+}

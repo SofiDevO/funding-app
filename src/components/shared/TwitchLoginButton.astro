@@ -1,0 +1,33 @@
+---
+interface Props {
+  /** Visible button text. */
+  label?: string;
+}
+
+const { label = "Continuar con Twitch" } = Astro.props;
+---
+
+<!--
+  Plain navigation to the OAuth start route: no client script is needed.
+  `data-astro-reload` keeps the ClientRouter from intercepting the link,
+  because the response is a redirect to Twitch, not a page. Prefetch is
+  disabled so the endpoint is not called before the click.
+-->
+<a
+  href="/api/auth/twitch"
+  data-astro-reload
+  data-astro-prefetch="false"
+  class="inline-flex items-center justify-center gap-2 rounded-full border border-amethyst-500/40 bg-amethyst-500/10 px-6 py-2 text-sm font-medium text-amethyst-200 transition-colors duration-300 hover:border-amethyst-400 hover:bg-amethyst-500/20 hover:text-amethyst-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amethyst-400"
+>
+  <svg
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden="true"
+    class="size-4"
+  >
+    <path
+      d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0 1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"
+    ></path>
+  </svg>
+  {label}
+</a>

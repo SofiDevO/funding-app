@@ -4,6 +4,7 @@ import Layout from "@/layouts/Layout.astro";
 import Form from "@/components/shared/form/Form.astro";
 import FormInput from "@/components/shared/form/FormInput.astro";
 import Title from "@/components/shared/Title.astro";
+import TwitchLoginButton from "@/components/shared/TwitchLoginButton.astro";
 ---
 
 <Layout title="Registrate">
@@ -60,6 +61,14 @@ import Title from "@/components/shared/Title.astro";
           minlength="8"
         />
       </Form>
+      <div
+        class="flex items-center gap-3 w-full max-w-100 text-amethyst-300/70 text-xs"
+      >
+        <span class="h-px flex-1 bg-amethyst-500/20"></span>
+        o
+        <span class="h-px flex-1 bg-amethyst-500/20"></span>
+      </div>
+      <TwitchLoginButton label="Registrarte con Twitch" />
       <p class="text-amethyst-300 flex items-center gap-2 text-md md:text-sm mt-4">
         ¿Ya tienes cuenta?
         <a

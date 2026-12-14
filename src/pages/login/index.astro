@@ -3,6 +3,22 @@ import Layout from "@/layouts/Layout.astro";
 import Form from "@/components/shared/form/Form.astro";
 import FormInput from "@/components/shared/form/FormInput.astro";
 import Title from "@/components/shared/Title.astro";
+import TwitchLoginButton from "@/components/shared/TwitchLoginButton.astro";
+
+// OAuth errors come back as a query param because the callback is a redirect,
+// not a JSON endpoint.
+const ERROR_MESSAGES: Record<string, string> = {
+  twitch: "No pudimos completar el inicio de sesión con Twitch. Inténtalo de nuevo.",
+  "email-taken":
+    "Ese email ya pertenece a otra cuenta. Inicia sesión con ella y vincula Twitch desde ajustes.",
+  "username-taken":
+    "No hay un nombre de usuario disponible para tu cuenta de Twitch. Intenta registrarte con email.",
+};
+
+const errorCode = Astro.url.searchParams.get("error");
+const errorMessage = errorCode
+  ? (ERROR_MESSAGES[errorCode] ?? "No se pudo iniciar sesión. Inténtalo de nuevo.")
+  : null;
 ---
 
 <Layout title="Inicia sesión" description="Accede a tu cuenta">
@@ -16,10 +32,10 @@ import Title from "@/components/shared/Title.astro";
       />
       <p
         data-login-error
-        hidden
+        hidden={!errorMessage}
         role="alert"
         class="text-red-500 text-xs mt-3"
-      ></p>
+      >{errorMessage}</p>
       <Form
         data-login-form
         method="post"
@@ -33,6 +49,14 @@ import Title from "@/components/shared/Title.astro";
         <FormInput name="username" type="text" label="Username or email" />
         <FormInput name="password" type="password" label="Password" />
       </Form>
+      <div
+        class="flex items-center gap-3 w-full max-w-100 text-amethyst-300/70 text-xs"
+      >
+        <span class="h-px flex-1 bg-amethyst-500/20"></span>
+        o
+        <span class="h-px flex-1 bg-amethyst-500/20"></span>
+      </div>
+      <TwitchLoginButton />
       <p class="text-amethyst-300 flex items-center gap-2 text-md md:text-sm">
         ¿No tienes cuenta?
         <a

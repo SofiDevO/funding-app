@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 
-const TWITCH_TOKEN_ENDPOINT = "https://id.twitch.tv/oauth2/token";
-const TWITCH_HELIX_BASE_URL = "https://api.twitch.tv/helix";
+export const TWITCH_TOKEN_ENDPOINT = "https://id.twitch.tv/oauth2/token";
+export const TWITCH_HELIX_BASE_URL = "https://api.twitch.tv/helix";
 const TOKEN_REQUEST_TIMEOUT_MS = 10_000;
 const LIVE_STATUS_REQUEST_TIMEOUT_MS = 10_000;
 

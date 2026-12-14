@@ -135,7 +135,8 @@ export interface AuthRepository{
      * creating the account; implementations may still enforce uniqueness in
      * their persistence layer.
      *
-     * @param data - Donor email, username, and precomputed password hash.
+     * @param data - Donor email, username, precomputed password hash, and an
+     * optional public avatar URL.
      * @returns The newly created account with its generated identifier and donor role.
      *
      * @example
@@ -151,6 +152,7 @@ export interface AuthRepository{
     createDonor(data:{
         email:string,
         username:string,
-        passwordHash:string
+        passwordHash:string,
+        profilePicture?: string | null,
     }): Promise<AuthAccount>;
 }

@@ -152,19 +152,21 @@ export class D1AuthRepository implements AuthRepository{
     async createDonor(data:{
         email:string,
         username:string,
-        passwordHash:string
+        passwordHash:string,
+        profilePicture?: string | null,
     }): Promise<AuthAccount>{
         const id  = crypto.randomUUID();
+        const profilePicture = data.profilePicture ?? null;
         await this.db.prepare(
-            "INSERT INTO users(id, email,username, password_hash) VALUES(?,?,?,?)"
-        ).bind(id, data.email, data.username, data.passwordHash).run();
+            "INSERT INTO users(id, email,username, password_hash, profile_picture) VALUES(?,?,?,?,?)"
+        ).bind(id, data.email, data.username, data.passwordHash, profilePicture).run();
         return {
             id,
             email:data.email,
             username:data.username,
             passwordHash:data.passwordHash,
             role: "donor",
-            profilePicture: null
+            profilePicture
         }
     }
 }

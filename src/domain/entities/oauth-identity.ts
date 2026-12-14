@@ -33,3 +33,26 @@ export function oauthOnlyPasswordHash(id: string): string {
 export function isOAuthOnlyPasswordHash(hash: string): boolean {
   return hash.startsWith(OAUTH_ONLY_PREFIX);
 }
+
+/** Domain reserved for accounts that have not provided a real email yet. */
+const NO_EMAIL_DOMAIN = "no-email.funding.sofidev.top";
+
+/**
+ * Builds the deterministic placeholder email used when a provider does not
+ * return one.
+ *
+ * `users.email` is UNIQUE NOT NULL, so the placeholder keeps the account
+ * insertable without inventing a shared value. It is never routable and must
+ * be replaced from settings before email features are enabled.
+ */
+export function noEmailPlaceholder(
+  provider: OAuthProvider,
+  providerUserId: string,
+): string {
+  return `${provider}+${providerUserId}@${NO_EMAIL_DOMAIN}`;
+}
+
+/** Returns true when the account still has no real email. */
+export function isNoEmailPlaceholder(email: string): boolean {
+  return email.endsWith(`@${NO_EMAIL_DOMAIN}`);
+}

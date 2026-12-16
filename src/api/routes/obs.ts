@@ -15,6 +15,10 @@ import { verifyObsToken } from "@/lib/obs-token";
 
 const TTS_MODEL = "@cf/deepgram/aura-2-es";
 const TTS_SPEAKER: TtsSpeaker = "javier";
+/** Local Piper behind Cloudflare Access (Zero Trust self-hosted app). */
+const PIPER_TTS_URL = "https://piper.sofidev.top/tts";
+/** Below the overlay's 30 s local-TTS timeout, so a slow Piper still falls back. */
+const PIPER_TIMEOUT_MS = 25_000;
 
 const obs = new Hono<AppEnv>();
 
@@ -65,6 +69,65 @@ obs.post("/tts", async (c) => {
   return new Response(body, {
     headers: {
       "Content-Type": "audio/mpeg",
+      "Cache-Control": "no-store",
+    },
+  });
+});
+
+/**
+ * Proxies speech synthesis to the local Piper server on the home server.
+ *
+ * Piper sits behind a Cloudflare Access application whose policy action is
+ * Service Auth, so the request must carry the service token pair
+ * (`CF-Access-Client-Id` / `CF-Access-Client-Secret`) or Access rejects it
+ * before it reaches the tunnel. The Worker is the automated system that
+ * holds the token: the browser only presents the OBS token here, and this
+ * endpoint adds both auth layers on the way to Piper (the service token for
+ * Access, then Piper's own `Authorization: Bearer <OBS_SECRET_TOKEN>`).
+ * Keeping the client secret server-side also means it never ships in the
+ * overlay page. Any failure returns 502 so the overlay falls back to
+ * Workers AI instead of losing the alert voice.
+ */
+obs.post("/piper-tts", async (c) => {
+  if (!(await verifyObsToken(readToken(c), env.OBS_SECRET_TOKEN))) {
+    throw new UnauthorizedError("Token de OBS invalido");
+  }
+
+  const { text } = await parseBody(c, obsSpeechSchema);
+
+  if (!env.PIPER_CLIENT_ID || !env.PIPER_CLIENT_SECRET) {
+    console.error("OBS Piper TTS is not configured (missing PIPER_CLIENT_ID/PIPER_CLIENT_SECRET)");
+    return new Response("Piper no disponible", { status: 502 });
+  }
+
+  let upstream: Response;
+  try {
+    upstream = await fetch(PIPER_TTS_URL, {
+      method: "POST",
+      headers: {
+        "CF-Access-Client-Id": env.PIPER_CLIENT_ID,
+        "CF-Access-Client-Secret": env.PIPER_CLIENT_SECRET,
+        Authorization: `Bearer ${env.OBS_SECRET_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ text }),
+      signal: AbortSignal.timeout(PIPER_TIMEOUT_MS),
+    });
+  } catch (error) {
+    // Piper is on-demand (piper-start/piper-stop on the home server): a
+    // refused or timed-out fetch just means it is off.
+    console.error("OBS Piper TTS unreachable", error);
+    return new Response("Piper no disponible", { status: 502 });
+  }
+
+  if (!upstream.ok || !upstream.body) {
+    console.error(`OBS Piper TTS failed with status ${upstream.status}`);
+    return new Response("Piper no disponible", { status: 502 });
+  }
+
+  return new Response(upstream.body, {
+    headers: {
+      "Content-Type": "audio/wav",
       "Cache-Control": "no-store",
     },
   });
